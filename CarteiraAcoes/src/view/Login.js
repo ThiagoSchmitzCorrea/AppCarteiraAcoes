@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TextInput, Button, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -9,11 +9,13 @@ export default function Login({ navigation }) {
 
   const onSubmit = async (data) => {
     try {
-      const response = await axios.post('http://26.38.165.23:1234/login', data);
+      const response = await axios.post('http://localhost:1234/login', data);
       await AsyncStorage.setItem('userToken', response.data.token);
-      navigation.navigate('Perfil', { nome: response.data.nome });
+      await AsyncStorage.setItem('userName', response.data.nome);
+      navigation.navigate('Home', { nome: response.data.nome });
     } catch (error) {
-      console.error(error);
+      console.error('Erro ao fazer login:', error);
+      alert('Erro ao fazer login');
     }
   };
 
@@ -104,25 +106,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  errorText: {
-    color: '#d32f2f',
-    fontSize: 14,
-    textAlign: 'center',
-    marginVertical: 10,
-  },
-  welcomeText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#004d40',
-    textAlign: 'center',
-    marginVertical: 20,
-  },
-  logoutButton: {
-    backgroundColor: '#d32f2f',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginVertical: 10,
-  },
-  });
-  
+});

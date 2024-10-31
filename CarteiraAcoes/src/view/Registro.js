@@ -1,60 +1,76 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
 import axios from 'axios';
+import { useForm, Controller } from 'react-hook-form';
 
 export default function Registro({ navigation }) {
-  const { control, handleSubmit } = useForm();
+  const { control, handleSubmit } = useForm({
+    defaultValues: {
+      nome: '',
+      email: '',
+      senha: '',
+    },
+  });
 
   const onSubmit = async (data) => {
     try {
-      await axios.post('http://26.38.165.23:1234/register', data);
+      console.log('Dados a serem enviados:', data);
+      await axios.post('http://localhost:1234/register', data);
+      alert('Usuário registrado com sucesso');
       navigation.navigate('Login');
     } catch (error) {
-      console.error(error);
+      console.error('Erro ao registrar:', error);
+      alert('Erro ao registrar usuário');
     }
   };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Registrar</Text>
+
       <Controller
         control={control}
         name="nome"
-        render={({ field: { onChange, value } }) => (
+        render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             style={styles.input}
             placeholder="Nome"
+            onBlur={onBlur}
             onChangeText={onChange}
             value={value}
           />
         )}
       />
+
       <Controller
         control={control}
         name="email"
-        render={({ field: { onChange, value } }) => (
+        render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             style={styles.input}
             placeholder="Email"
+            onBlur={onBlur}
             onChangeText={onChange}
             value={value}
           />
         )}
       />
+
       <Controller
         control={control}
         name="senha"
-        render={({ field: { onChange, value } }) => (
+        render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             style={styles.input}
             placeholder="Senha"
             secureTextEntry
+            onBlur={onBlur}
             onChangeText={onChange}
             value={value}
           />
         )}
       />
+
       <TouchableOpacity style={styles.buttonPrimary} onPress={handleSubmit(onSubmit)}>
         <Text style={styles.buttonPrimaryText}>Registrar</Text>
       </TouchableOpacity>
@@ -97,39 +113,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  buttonSecondary: {
-    backgroundColor: '#ffffff',
-    borderColor: '#4caf50',
-    borderWidth: 1,
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginVertical: 10,
-  },
-  buttonSecondaryText: {
-    color: '#4caf50',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  errorText: {
-    color: '#d32f2f',
-    fontSize: 14,
-    textAlign: 'center',
-    marginVertical: 10,
-  },
-  welcomeText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#004d40',
-    textAlign: 'center',
-    marginVertical: 20,
-  },
-  logoutButton: {
-    backgroundColor: '#d32f2f',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginVertical: 10,
-  },
-  });
-  
+});
