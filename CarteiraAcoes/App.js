@@ -2,12 +2,12 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
-import Login from './src/view/Login';
-import Registro from './src/view/Registro';
-import Perfil from './src/view/Perfil';
-import Carteira from './src/view/Carteira';
-import MinhasAcoes from './src/view/MinhasAcoes';
-import Acoes from './src/view/Acoes';
+import Login from './src/view/LoginView';
+import Registro from './src/view/RegistroView';
+import Perfil from './src/view/PerfilView';
+import Carteira from './src/view/CarteiraView';
+import MinhasAcoes from './src/view/MinhasAcoesView';
+import Acoes from './src/view/AcoesView';
 
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();

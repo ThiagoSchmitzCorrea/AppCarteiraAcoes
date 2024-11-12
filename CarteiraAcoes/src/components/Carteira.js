@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
-export default function MinahsAcoes({ navigation }) {
+export default function CarteiraComponent() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Minhas Ações</Text>
+      <Text style={styles.title}>Carteira</Text>
     </View>
   );
 }
@@ -16,14 +16,6 @@ const styles = StyleSheet.create({
     padding: 20,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  menuButton: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-  },
-  menuText: {
-    fontSize: 24,
   },
   title: {
     fontSize: 32,

@@ -1,27 +1,36 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
+import { adicionarUsuario } from '../../services/oauth';
 
-export default function Login({ navigation }) {
+export default function Registro({ navigation }) {
   const { control, handleSubmit } = useForm();
 
   const onSubmit = async (data) => {
-    try {
-      const response = await axios.post('http://localhost:1234/login', data);
-      await AsyncStorage.setItem('userToken', response.data.token);
-      await AsyncStorage.setItem('userName', response.data.nome);
-      navigation.navigate('Home', { nome: response.data.nome });
-    } catch (error) {
-      console.error('Erro ao fazer login:', error);
-      alert('Erro ao fazer login');
+    const response = await adicionarUsuario(data.nome, data.email, data.senha);
+    if (response.sucesso) {
+      alert('Usuário registrado com sucesso');
+      navigation.navigate('Login');
+    } else {
+      alert(response.mensagem);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Login</Text>
+    <View>
+      <Text style={styles.title}>Registrar</Text>
+      <Controller
+        control={control}
+        name="nome"
+        render={({ field: { onChange, value } }) => (
+          <TextInput
+            style={styles.input}
+            placeholder="Nome"
+            onChangeText={onChange}
+            value={value}
+          />
+        )}
+      />
       <Controller
         control={control}
         name="email"
@@ -48,22 +57,13 @@ export default function Login({ navigation }) {
         )}
       />
       <TouchableOpacity style={styles.buttonPrimary} onPress={handleSubmit(onSubmit)}>
-        <Text style={styles.buttonPrimaryText}>Entrar</Text>
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.buttonSecondary} onPress={() => navigation.navigate('Registro')}>
-        <Text style={styles.buttonSecondaryText}>Registrar</Text>
+        <Text style={styles.buttonPrimaryText}>Registrar</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f0f2f5',
-    padding: 20,
-    justifyContent: 'center',
-  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
@@ -89,20 +89,6 @@ const styles = StyleSheet.create({
   },
   buttonPrimaryText: {
     color: '#ffffff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  buttonSecondary: {
-    backgroundColor: '#ffffff',
-    borderColor: '#4caf50',
-    borderWidth: 1,
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginVertical: 10,
-  },
-  buttonSecondaryText: {
-    color: '#4caf50',
     fontSize: 16,
     fontWeight: 'bold',
   },

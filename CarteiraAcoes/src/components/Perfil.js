@@ -2,29 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export default function Perfil({ navigation }) {
-  const [nome, setNome] = useState('');
-
-  useEffect(() => {
-    const fetchUserName = async () => {
-      const storedName = await AsyncStorage.getItem('userName');
-      if (storedName) {
-        setNome(storedName);
-      }
-    };
-    fetchUserName();
-  }, []);
-
-  const logout = async () => {
-    await AsyncStorage.removeItem('userToken');
-    await AsyncStorage.removeItem('userName');
-    navigation.navigate('Login');
-  };
-
+export default function PerfilComponent({ onLogout, userName }) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bem-vindo, {nome}!</Text>
-      <TouchableOpacity style={styles.logoutButton} onPress={logout}>
+      <Text style={styles.title}>Bem-vindo, {userName}!</Text>
+      <TouchableOpacity style={styles.logoutButton} onPress={onLogout}>
         <Text style={styles.buttonPrimaryText}>Logout</Text>
       </TouchableOpacity>
     </View>
