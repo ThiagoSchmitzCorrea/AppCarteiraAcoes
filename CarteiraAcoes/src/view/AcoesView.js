@@ -1,26 +1,34 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
-import Acoes from '../components/Acoes';
+import { getLatestPrices } from '../../services/polygon'; // Assumindo que já está configurada
 
-export default function AcoesView() {
+export default function AcoesView({ onBuyAsset }) {
   const [stocks, setStocks] = useState([]);
+  const symbols = ['AAPL', 'TSLA', 'AMZN', 'MSFT', 'GOOGL'];
+
+  useEffect(() => {
+    const fetchStocks = async () => {
+      const data = await getLatestPrices(symbols);
+      setStocks(data);
+    };
+    fetchStocks();
+  }, []);
+
+  const handleBuy = (item) => {
+    onBuyAsset(item);
+  };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Preços Recentes de Ações</Text>
-      <Acoes onDataReceived={setStocks} /> {/* Componente para buscar e passar dados */}
-
+      <Text style={styles.title}>Ações Disponíveis</Text>
       <FlatList
         data={stocks}
         keyExtractor={(item) => item.symbol}
         renderItem={({ item }) => (
           <View style={styles.stockItem}>
             <Text style={styles.stockSymbol}>{item.symbol}</Text>
-            <Text style={styles.stockPrice}>Preço: ${item.price || 'N/A'}</Text>
-            <TouchableOpacity
-              style={styles.buttonPrimary}
-              onPress={() => alert(`Compra de ${item.symbol} realizada!`)}
-            >
+            <Text style={styles.stockPrice}>Preço: R$ {item.price.toFixed(2)}</Text>
+            <TouchableOpacity style={styles.button} onPress={() => handleBuy(item)}>
               <Text style={styles.buttonText}>Comprar</Text>
             </TouchableOpacity>
           </View>
@@ -29,6 +37,7 @@ export default function AcoesView() {
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
