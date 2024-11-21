@@ -30,15 +30,82 @@ app.post('/login', (req, res) => {
 
   const sql = `SELECT * FROM users WHERE email = ?`;
   db.get(sql, [email], (err, user) => {
-    if (err || !user) {
-      return res.status(404).json({ message: 'Usuário não encontrado' });
-    }
-    
-    if (senha !== user.senha) {
-      return res.status(401).json({ auth: false, token: null });
-    }
+      if (err || !user) {
+          return res.status(404).json({ sucesso: false, mensagem: 'Usuário não encontrado' });
+      }
 
-    res.status(200).json({ auth: true, id: user.id, nome: user.nome, email: user.email });
+      if (senha !== user.senha) {
+          return res.status(401).json({ sucesso: false, mensagem: 'Senha incorreta' });
+      }
+
+      res.status(200).json({
+          sucesso: true,
+          userId: user.id,
+          nome: user.nome,
+      });
+  });
+});
+
+app.get('/saldo/:id', (req, res) => {
+  const userId = req.params.id;
+  const sql = `SELECT saldo FROM balances WHERE user_id = ?`;
+
+  db.get(sql, [userId], (err, row) => {
+      if (err) {
+          return res.status(500).json({ message: 'Erro ao consultar saldo' });
+      }
+
+      if (!row) {
+          return res.status(404).json({ message: 'Saldo não encontrado' });
+      }
+
+      res.status(200).json({ saldo: row.saldo });
+  });
+});
+
+app.post('/deposito', (req, res) => {
+  const { userId, valor } = req.body;
+
+  if (valor <= 0) {
+      return res.status(400).json({ message: 'Valor inválido para depósito' });
+  }
+
+  const sql = `UPDATE balances SET saldo = saldo + ? WHERE user_id = ?`;
+
+  db.run(sql, [valor, userId], function (err) {
+      if (err) {
+          return res.status(500).json({ message: 'Erro ao realizar depósito' });
+      }
+
+      res.status(200).json({ message: 'Depósito realizado com sucesso' });
+  });
+});
+
+app.post('/retirada', (req, res) => {
+  const { userId, valor } = req.body;
+
+  if (valor <= 0) {
+      return res.status(400).json({ message: 'Valor inválido para retirada' });
+  }
+
+  const sql = `SELECT saldo FROM balances WHERE user_id = ?`;
+  db.get(sql, [userId], (err, row) => {
+      if (err || !row) {
+          return res.status(500).json({ message: 'Erro ao consultar saldo' });
+      }
+
+      if (row.saldo < valor) {
+          return res.status(400).json({ message: 'Saldo insuficiente' });
+      }
+
+      const updateSql = `UPDATE balances SET saldo = saldo - ? WHERE user_id = ?`;
+      db.run(updateSql, [valor, userId], function (err) {
+          if (err) {
+              return res.status(500).json({ message: 'Erro ao realizar retirada' });
+          }
+
+          res.status(200).json({ message: 'Retirada realizada com sucesso' });
+      });
   });
 });
 

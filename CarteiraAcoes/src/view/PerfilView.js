@@ -1,25 +1,26 @@
-import React, { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import PerfilComponent from '../components/Perfil';
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 
-export default function PerfilView({ navigation }) {
-  const [userName, setUserName] = useState('');
+export default function PerfilView() {
 
-  useEffect(() => {
-    const fetchUserName = async () => {
-      const storedName = await AsyncStorage.getItem('userName');
-      if (storedName) {
-        setUserName(storedName);
-      }
-    };
-    fetchUserName();
-  }, []);
-
-  const handleLogout = async () => {
-    await AsyncStorage.removeItem('userToken');
-    await AsyncStorage.removeItem('userName');
-    navigation.navigate('Login');
-  };
-
-  return <PerfilComponent onLogout={handleLogout} userName={userName} />;
+    return (
+        <View style={styles.container}>
+            <Text style={styles.title}>Bem-vindo!</Text> 
+        </View>
+    );
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#f0f2f5',
+        padding: 20,
+    },
+    title: {
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: '#004d40',
+    },
+});
