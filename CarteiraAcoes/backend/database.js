@@ -21,6 +21,15 @@ db.run(`CREATE TABLE IF NOT EXISTS balances (
    FOREIGN KEY(user_id) REFERENCES users(id)
 )`);
 
+db.run(`CREATE TABLE IF NOT EXISTS user_stocks (
+   id INTEGER PRIMARY KEY AUTOINCREMENT,
+   user_id INTEGER NOT NULL,
+   ticker TEXT NOT NULL,
+   price REAL NOT NULL,
+   quantidade INTEGER NOT NULL,
+   FOREIGN KEY(user_id) REFERENCES users(id)
+)`);
+
 db.run(`
     INSERT INTO balances (user_id, saldo)
     SELECT id, 0
