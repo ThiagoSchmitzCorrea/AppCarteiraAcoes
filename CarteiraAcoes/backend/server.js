@@ -129,21 +129,24 @@ app.post('/comprar', (req, res) => {
     }
 
     const atualizarSaldoSql = `UPDATE balances SET saldo = saldo - ? WHERE user_id = ?`;
-    db.run(atualizarSaldoSql, [custoTotal, userId], function (err) {
-      if (err) {
-        return res.status(500).json({ message: 'Erro ao atualizar saldo.' });
-      }
+    const registrarCompraSql = `
+      INSERT INTO user_stocks (user_id, ticker, price, quantidade)
+      VALUES (?, ?, ?, ?)
+    `;
+    const registrarTransacaoSql = `
+      INSERT INTO transactions (user_id, tipo, ticker, quantidade, valor)
+      VALUES (?, 'compra', ?, ?, ?)
+    `;
 
-      const registrarCompraSql = `
-        INSERT INTO user_stocks (user_id, ticker, price, quantidade)
-        VALUES (?, ?, ?, ?)
-      `;
-      db.run(registrarCompraSql, [userId, ticker, price, quantidade], function (err) {
+    db.serialize(() => {
+      db.run(atualizarSaldoSql, [custoTotal, userId]);
+      db.run(registrarCompraSql, [userId, ticker, price, quantidade]);
+      db.run(registrarTransacaoSql, [userId, ticker, quantidade, custoTotal], function (err) {
         if (err) {
-          return res.status(500).json({ message: 'Erro ao registrar compra.' });
+          return res.status(500).json({ message: 'Erro ao registrar transação.' });
         }
 
-        res.status(200).json({ message: 'Compra realizada com sucesso.' });
+        res.status(200).json({ message: 'Compra registrada com sucesso.' });
       });
     });
   });
@@ -178,38 +181,64 @@ app.post('/vender', (req, res) => {
     return res.status(400).json({ message: 'Dados inválidos para venda.' });
   }
 
-  const verificarQuantidadeSql = `SELECT quantidade, price FROM user_stocks WHERE user_id = ? AND ticker = ?`;
+  const verificarQuantidadeSql = `
+    SELECT SUM(quantidade) AS quantidade_total, price
+    FROM user_stocks 
+    WHERE user_id = ? AND ticker = ?
+  `;
+
   db.get(verificarQuantidadeSql, [userId, ticker], (err, row) => {
-    if (err || !row || row.quantidade < quantidade) {
+    if (err || !row || row.quantidade_total < quantidade) {
       return res.status(400).json({ message: 'Quantidade insuficiente para venda.' });
     }
 
     const receita = row.price * quantidade;
     const atualizarSaldoSql = `UPDATE balances SET saldo = saldo + ? WHERE user_id = ?`;
+    const registrarVendaSql = `
+      INSERT INTO user_stocks (user_id, ticker, price, quantidade)
+      VALUES (?, ?, ?, ?)
+    `;
+    const registrarTransacaoSql = `
+      INSERT INTO transactions (user_id, tipo, ticker, quantidade, valor)
+      VALUES (?, 'venda', ?, ?, ?)
+    `;
 
-    db.run(atualizarSaldoSql, [receita, userId], function (err) {
-      if (err) {
-        return res.status(500).json({ message: 'Erro ao atualizar saldo.' });
-      }
-
-      const atualizarQuantidadeSql = `
-        UPDATE user_stocks
-        SET quantidade = quantidade - ?
-        WHERE user_id = ? AND ticker = ?
-      `;
-      db.run(atualizarQuantidadeSql, [quantidade, userId, ticker], function (err) {
+    db.serialize(() => {
+      db.run(atualizarSaldoSql, [receita, userId]);
+      db.run(registrarVendaSql, [userId, ticker, row.price, -quantidade]);
+      db.run(registrarTransacaoSql, [userId, ticker, quantidade, receita], function (err) {
         if (err) {
-          return res.status(500).json({ message: 'Erro ao atualizar quantidade de ações.' });
+          return res.status(500).json({ message: 'Erro ao registrar transação.' });
         }
 
-        if (row.quantidade - quantidade === 0) {
-          const removerAcaoSql = `DELETE FROM user_stocks WHERE user_id = ? AND ticker = ?`;
-          db.run(removerAcaoSql, [userId, ticker]);
-        }
-
-        res.status(200).json({ message: 'Venda realizada com sucesso.', receita });
+        res.status(200).json({ message: 'Venda registrada com sucesso.', receita });
       });
     });
+  });
+});
+
+app.get('/historico/:userId', (req, res) => {
+  const userId = req.params.userId;
+
+  const sql = `
+    SELECT 
+      tipo,
+      ticker,
+      quantidade,
+      valor,
+      created_at
+    FROM transactions
+    WHERE user_id = ?
+    ORDER BY created_at DESC
+  `;
+
+  db.all(sql, [userId], (err, rows) => {
+    if (err) {
+      console.error('Erro ao buscar histórico:', err.message);
+      return res.status(500).json({ message: 'Erro ao buscar histórico.' });
+    }
+
+    res.status(200).json(rows);
   });
 });
 

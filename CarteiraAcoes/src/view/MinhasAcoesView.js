@@ -60,41 +60,13 @@ const MinhasAcoesView = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1,
-    padding: 20, 
-    backgroundColor: '#f0f2f5' 
-  },
-  title: { 
-    fontSize: 24, 
-    fontWeight: 'bold', 
-    marginBottom: 20 
-  },
-  acaoContainer: { 
-    padding: 10, 
-    backgroundColor: '#fff', 
-    marginBottom: 10, 
-    borderRadius: 5 },
-  ticker: { 
-    fontSize: 18, 
-    fontWeight: 'bold' 
-  },
-  selected: { 
-    marginVertical: 10, 
-    fontSize: 16, 
-    fontWeight: 'bold', 
-    color: '#004d40' },
-  input: { 
-    borderWidth: 1, 
-    borderColor: '#ccc', 
-    borderRadius: 5, 
-    padding: 10, 
-    marginBottom: 10 },
-  prompt: { 
-    marginTop: 20, 
-    fontSize: 16, 
-    color: '#666' 
-  },
+  container: { flex: 1, padding: 20, backgroundColor: '#f0f2f5' },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20 },
+  acaoContainer: { padding: 10, backgroundColor: '#fff', marginBottom: 10, borderRadius: 5 },
+  ticker: { fontSize: 18, fontWeight: 'bold' },
+  selected: { marginVertical: 10, fontSize: 16, fontWeight: 'bold', color: '#004d40' },
+  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 5, padding: 10, marginBottom: 10 },
+  prompt: { marginTop: 20, fontSize: 16, color: '#666' },
 });
 
 export default MinhasAcoesView;

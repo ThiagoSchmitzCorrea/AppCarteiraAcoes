@@ -7,7 +7,7 @@ import axios from 'axios';
 const realizarLogin = async (email, senha) => {
     try {
         console.log('Fazendo requisição para login com:', { email, senha });
-        const response = await axios.post('http://localhost:1234/login', { email, senha });
+        const response = await axios.post('http://192.168.0.178:1234/login', { email, senha });
         console.log('Resposta do backend:', response.data);
         return response.data;
     } catch (error) {

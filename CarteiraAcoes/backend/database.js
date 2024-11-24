@@ -4,7 +4,7 @@ const db = new sqlite3.Database('./users.db', (err) => {
     if (err) {
         console.error(err.message);
     } else {
-        console.log('');
+        console.log('Servidor conectado ao banco de dados.');
     }
 });
 
@@ -27,20 +27,19 @@ db.run(`CREATE TABLE IF NOT EXISTS user_stocks (
    ticker TEXT NOT NULL,
    price REAL NOT NULL,
    quantidade INTEGER NOT NULL,
+   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
    FOREIGN KEY(user_id) REFERENCES users(id)
 )`);
 
-db.run(`
-    INSERT INTO balances (user_id, saldo)
-    SELECT id, 0
-    FROM users
-    WHERE id NOT IN (SELECT user_id FROM balances)
-`, (err) => {
-    if (err) {
-        console.error('Erro ao corrigir saldos iniciais:', err.message);
-    } else {
-        console.log('');
-    }
-});
+db.run(`CREATE TABLE IF NOT EXISTS transactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    tipo TEXT NOT NULL, -- 'compra', 'venda', 'deposito', 'retirada'
+    ticker TEXT, -- Código da empresa (somente para compras/vendas)
+    quantidade INTEGER, -- Quantidade de ações (somente para compras/vendas)
+    valor REAL NOT NULL, -- Valor total da transação
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id)
+ )`);
 
 module.exports = db;

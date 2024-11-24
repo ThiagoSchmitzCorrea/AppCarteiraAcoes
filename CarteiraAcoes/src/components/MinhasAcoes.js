@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
-const API_URL = 'http://localhost:1234';
+const API_URL = 'http://192.168.0.178:1234';
 
 const useMinhasAcoes = (userId) => {
   const [acoes, setAcoes] = useState([]);

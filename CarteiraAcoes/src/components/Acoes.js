@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { getEmpresas, getCotacoesComLimite, getNomeEmpresaPorTicker } from '../../services/polygon';
 
-const API_URL = 'http://localhost:1234';
+const API_URL = 'http://192.168.0.178:1234';
 
 const Acoes = () => {
     const [acoes, setAcoes] = useState([]);

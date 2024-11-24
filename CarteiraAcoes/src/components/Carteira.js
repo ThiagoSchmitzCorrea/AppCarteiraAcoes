@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:1234';
+const API_URL = 'http://192.168.0.178:1234';
 
 export const getSaldo = async (userId, setSaldo) => {
   if (!userId) {
