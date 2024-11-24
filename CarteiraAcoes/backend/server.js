@@ -170,3 +170,46 @@ app.get('/acoes/:userId', (req, res) => {
 app.listen(PORT, () => {
   console.log(`Servidor rodando na porta ${PORT}`);
 });
+
+app.post('/vender', (req, res) => {
+  const { userId, ticker, quantidade } = req.body;
+
+  if (!ticker || quantidade <= 0) {
+    return res.status(400).json({ message: 'Dados inválidos para venda.' });
+  }
+
+  const verificarQuantidadeSql = `SELECT quantidade, price FROM user_stocks WHERE user_id = ? AND ticker = ?`;
+  db.get(verificarQuantidadeSql, [userId, ticker], (err, row) => {
+    if (err || !row || row.quantidade < quantidade) {
+      return res.status(400).json({ message: 'Quantidade insuficiente para venda.' });
+    }
+
+    const receita = row.price * quantidade;
+    const atualizarSaldoSql = `UPDATE balances SET saldo = saldo + ? WHERE user_id = ?`;
+
+    db.run(atualizarSaldoSql, [receita, userId], function (err) {
+      if (err) {
+        return res.status(500).json({ message: 'Erro ao atualizar saldo.' });
+      }
+
+      const atualizarQuantidadeSql = `
+        UPDATE user_stocks
+        SET quantidade = quantidade - ?
+        WHERE user_id = ? AND ticker = ?
+      `;
+      db.run(atualizarQuantidadeSql, [quantidade, userId, ticker], function (err) {
+        if (err) {
+          return res.status(500).json({ message: 'Erro ao atualizar quantidade de ações.' });
+        }
+
+        if (row.quantidade - quantidade === 0) {
+          const removerAcaoSql = `DELETE FROM user_stocks WHERE user_id = ? AND ticker = ?`;
+          db.run(removerAcaoSql, [userId, ticker]);
+        }
+
+        res.status(200).json({ message: 'Venda realizada com sucesso.', receita });
+      });
+    });
+  });
+});
+

@@ -1,36 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
-import { getEmpresas, getCotacoesComLimite, getNomeEmpresaPorTicker } from '../../services/polygon';
+import React, { useContext, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, TextInput, Button } from 'react-native';
+import { UserContext } from '../context/UserContext';
+import Acoes from '../components/Acoes';
 
 const AcoesView = () => {
-    const [acoes, setAcoes] = useState([]);
-    const [nomesEmpresas, setNomesEmpresas] = useState({});
+    const { userId } = useContext(UserContext);
+    const { acoes, nomesEmpresas, comprarAcao } = Acoes();
+    const [quantidade, setQuantidade] = useState('');
+    const [tickerSelecionado, setTickerSelecionado] = useState('');
 
-    useEffect(() => {
-        const fetchAcoes = async () => {
-            try {
-                // Obtém os tickers das empresas
-                const empresas = await getEmpresas();
-                const tickers = empresas.map((empresa) => empresa.ticker);
-
-                // Obtém as cotações com limite de 5 tickers
-                const cotacoes = await getCotacoesComLimite(tickers);
-                setAcoes(cotacoes);
-
-                // Busca os nomes das empresas para os tickers obtidos
-                const nomes = {};
-                for (const acao of cotacoes) {
-                    const nome = await getNomeEmpresaPorTicker(acao.T);
-                    nomes[acao.T] = nome;
-                }
-                setNomesEmpresas(nomes);
-            } catch (error) {
-                console.error('Erro ao buscar dados das ações:', error);
-            }
-        };
-
-        fetchAcoes();
-    }, []);
+    const handleComprar = (ticker, price) => {
+        if (!quantidade) {
+            alert('Por favor, insira uma quantidade.');
+            return;
+        }
+        comprarAcao(userId, ticker, price, parseInt(quantidade, 10));
+        setQuantidade('');
+    };
 
     const renderItem = ({ item }) => {
         const nomeEmpresa = nomesEmpresas[item.T] || item.T;
@@ -41,6 +27,14 @@ const AcoesView = () => {
                 <Text style={styles.cotacao}>
                     Última cotação: {item.c ? `$${item.c.toFixed(2)}` : 'N/A'}
                 </Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Quantidade"
+                    keyboardType="numeric"
+                    value={quantidade}
+                    onChangeText={setQuantidade}
+                />
+                <Button title="Comprar" onPress={() => handleComprar(item.T, item.c)} />
             </View>
         );
     };
@@ -96,5 +90,13 @@ const styles = StyleSheet.create({
     cotacao: {
         fontSize: 16,
         color: '#666666',
+    },
+    input: {
+        borderWidth: 1,
+        borderColor: '#ccc',
+        borderRadius: 5,
+        padding: 10,
+        marginBottom: 10,
+        width: '100%',
     },
 });

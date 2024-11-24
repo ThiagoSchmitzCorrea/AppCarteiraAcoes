@@ -1,66 +1,100 @@
-import React from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import React, { useContext } from 'react';
+import { View, Text, FlatList, TextInput, Button, StyleSheet, Alert } from 'react-native';
+import { UserContext } from '../context/UserContext';
+import useMinhasAcoes from '../components/MinhasAcoes';
 
-export default function MinhasAcoesView({ minhasAcoes }) {
+const MinhasAcoesView = () => {
+  const { userId } = useContext(UserContext);
+  const {
+    acoes,
+    quantidade,
+    tickerSelecionado,
+    selecionarTicker,
+    alterarQuantidade,
+    venderAcao,
+  } = useMinhasAcoes(userId);
+
+  const handleVender = async () => {
+    try {
+      const message = await venderAcao();
+      Alert.alert('Resultado', message);
+    } catch (error) {
+      Alert.alert('Erro', error.message);
+    }
+  };
+
+  const renderItem = ({ item }) => (
+    <View style={styles.acaoContainer}>
+      <Text style={styles.ticker}>{item.ticker}</Text>
+      <Text>Preço: R$ {item.price.toFixed(2)}</Text>
+      <Text>Quantidade: {item.quantidade}</Text>
+      <Button title="Selecionar" onPress={() => selecionarTicker(item.ticker)} />
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Minhas Ações</Text>
       <FlatList
-        data={minhasAcoes}
-        keyExtractor={(item) => item.symbol}
-        renderItem={({ item }) => (
-          <View style={styles.stockItem}>
-            <Text style={styles.stockSymbol}>{item.symbol}</Text>
-            <Text style={styles.stockPrice}>Preço de compra: R$ {item.price.toFixed(2)}</Text>
-          </View>
-        )}
+        data={acoes}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.ticker}
       />
+      {tickerSelecionado ? (
+        <>
+          <Text style={styles.selected}>Selecionado: {tickerSelecionado}</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Quantidade para vender"
+            keyboardType="numeric"
+            value={quantidade}
+            onChangeText={alterarQuantidade}
+          />
+          <Button title="Vender" onPress={handleVender} />
+        </>
+      ) : (
+        <Text style={styles.prompt}>Selecione uma ação para vender.</Text>
+      )}
     </View>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  container: {
+  container: { 
     flex: 1,
-    backgroundColor: '#f0f2f5',
-    padding: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 20, 
+    backgroundColor: '#f0f2f5' 
   },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#004d40',
-    textAlign: 'center',
-    marginBottom: 20,
+  title: { 
+    fontSize: 24, 
+    fontWeight: 'bold', 
+    marginBottom: 20 
   },
-  saldo: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#004d40',
-    marginBottom: 20,
+  acaoContainer: { 
+    padding: 10, 
+    backgroundColor: '#fff', 
+    marginBottom: 10, 
+    borderRadius: 5 },
+  ticker: { 
+    fontSize: 18, 
+    fontWeight: 'bold' 
   },
-  input: {
-    width: '80%',
-    backgroundColor: '#ffffff',
-    borderColor: '#e0e0e0',
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-    marginBottom: 10,
-  },
-  button: {
-    backgroundColor: '#4caf50',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginVertical: 5,
-    width: '80%',
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: 'bold',
+  selected: { 
+    marginVertical: 10, 
+    fontSize: 16, 
+    fontWeight: 'bold', 
+    color: '#004d40' },
+  input: { 
+    borderWidth: 1, 
+    borderColor: '#ccc', 
+    borderRadius: 5, 
+    padding: 10, 
+    marginBottom: 10 },
+  prompt: { 
+    marginTop: 20, 
+    fontSize: 16, 
+    color: '#666' 
   },
 });
+
+export default MinhasAcoesView;

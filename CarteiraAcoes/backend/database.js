@@ -4,7 +4,7 @@ const db = new sqlite3.Database('./users.db', (err) => {
     if (err) {
         console.error(err.message);
     } else {
-        console.log('Servidor conectado ao banco de dados.');
+        console.log('');
     }
 });
 
@@ -39,7 +39,7 @@ db.run(`
     if (err) {
         console.error('Erro ao corrigir saldos iniciais:', err.message);
     } else {
-        console.log('Saldos iniciais corrigidos para usuários existentes.');
+        console.log('');
     }
 });
 

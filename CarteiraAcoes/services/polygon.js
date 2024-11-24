@@ -3,7 +3,6 @@ import axios from 'axios';
 const API_URL = 'https://api.polygon.io';
 const API_KEY = 'liop4mxpOpw3E8EzZXW_tR7WfdG2gWn7';
 
-// Função para obter a lista de empresas (tickers)
 export const getEmpresas = async () => {
   try {
     const response = await axios.get(`${API_URL}/v3/reference/tickers`, {
@@ -12,7 +11,7 @@ export const getEmpresas = async () => {
         type: 'CS',
         market: 'stocks',
         active: true,
-        limit: 100, // Limita a 100 resultados por página
+        limit: 100,
       },
     });
 
@@ -24,7 +23,6 @@ export const getEmpresas = async () => {
   }
 };
 
-// Função para obter a última cotação de um ticker específico
 export const getUltimaCotacao = async (ticker) => {
   try {
     const response = await axios.get(`${API_URL}/v2/aggs/ticker/${ticker}/prev`, {
@@ -46,7 +44,6 @@ export const getUltimaCotacao = async (ticker) => {
   }
 };
 
-// Função para obter cotações com limite de 5 requisições
 export const getCotacoesComLimite = async (tickers) => {
   const maxRequisicoes = 4;
   const resultados = [];
@@ -67,7 +64,6 @@ export const getCotacoesComLimite = async (tickers) => {
   return resultados;
 };
 
-// Função para obter o nome de uma empresa baseado no ticker
 export const getNomeEmpresaPorTicker = async (ticker) => {
     try {
         const response = await axios.get(`${API_URL}/v3/reference/tickers`, {
@@ -78,13 +74,13 @@ export const getNomeEmpresaPorTicker = async (ticker) => {
         });
 
         if (response.data.results && response.data.results.length > 0) {
-            return response.data.results[0].name; // Retorna o nome da empresa
+            return response.data.results[0].name; 
         } else {
             console.warn(`Nome da empresa não encontrado para o ticker: ${ticker}`);
-            return ticker; // Retorna o próprio ticker como fallback
+            return ticker; 
         }
     } catch (error) {
         console.error(`Erro ao buscar nome para o ticker ${ticker}:`, error);
-        return ticker; // Retorna o ticker como fallback em caso de erro
+        return ticker;
     }
 };

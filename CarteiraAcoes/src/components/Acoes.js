@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { getEmpresas, getCotacoesComLimite, getNomeEmpresaPorTicker } from '../services/polygon';
+import axios from 'axios';
+import { getEmpresas, getCotacoesComLimite, getNomeEmpresaPorTicker } from '../../services/polygon';
+
+const API_URL = 'http://localhost:1234';
 
 const Acoes = () => {
     const [acoes, setAcoes] = useState([]);
@@ -8,15 +11,12 @@ const Acoes = () => {
     useEffect(() => {
         const fetchAcoes = async () => {
             try {
-                // Obtém os tickers das empresas
                 const empresas = await getEmpresas();
                 const tickers = empresas.map((empresa) => empresa.ticker);
 
-                // Obtém as cotações com limite de 5 tickers
                 const cotacoes = await getCotacoesComLimite(tickers);
                 setAcoes(cotacoes);
 
-                // Busca os nomes das empresas para os tickers obtidos
                 const nomes = {};
                 for (const acao of cotacoes) {
                     const nome = await getNomeEmpresaPorTicker(acao.T);
@@ -31,18 +31,27 @@ const Acoes = () => {
         fetchAcoes();
     }, []);
 
-    return (
-        <div>
-            <h1>Lista de Ações</h1>
-            <ul>
-                {acoes.map((acao, index) => (
-                    <li key={index}>
-                        {nomesEmpresas[acao.T] || acao.T} - Última cotação: {acao.c ? `$${acao.c.toFixed(2)}` : 'N/A'}
-                    </li>
-                ))}
-            </ul>
-        </div>
-    );
+    const comprarAcao = async (userId, ticker, price, quantidade) => {
+        if (quantidade <= 0) {
+            alert('Quantidade inválida para compra.');
+            return;
+        }
+
+        try {
+            const response = await axios.post(`${API_URL}/comprar`, {
+                userId,
+                ticker,
+                price,
+                quantidade,
+            });
+            alert(response.data.message);
+        } catch (error) {
+            console.error('Erro ao comprar ação:', error);
+            alert('Erro ao realizar compra.');
+        }
+    };
+
+    return { acoes, nomesEmpresas, comprarAcao };
 };
 
 export default Acoes;
