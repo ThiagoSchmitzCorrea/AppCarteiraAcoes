@@ -4,52 +4,53 @@ import { UserContext } from '../context/UserContext';
 import Acoes from '../components/Acoes';
 
 const AcoesView = () => {
-    const { userId } = useContext(UserContext);
-    const { acoes, nomesEmpresas, comprarAcao } = Acoes();
-    const [quantidade, setQuantidade] = useState('');
-    const [tickerSelecionado, setTickerSelecionado] = useState('');
+  const { userId, carregarHistorico, atualizarAcoes } = useContext(UserContext);
+  const { acoes, nomesEmpresas, comprarAcao } = Acoes();
+  const [quantidade, setQuantidade] = useState('');
 
-    const handleComprar = (ticker, price) => {
-        if (!quantidade) {
-            alert('Por favor, insira uma quantidade.');
-            return;
-        }
-        comprarAcao(userId, ticker, price, parseInt(quantidade, 10));
-        setQuantidade('');
-    };
+  const handleComprar = async (ticker, price) => {
+    if (!quantidade) {
+      alert('Por favor, insira uma quantidade.');
+      return;
+    }
+    await comprarAcao(userId, ticker, price, parseInt(quantidade, 10));
+    await carregarHistorico();
+    await atualizarAcoes(); 
+    setQuantidade('');
+  };
 
-    const renderItem = ({ item }) => {
-        const nomeEmpresa = nomesEmpresas[item.T] || item.T;
-
-        return (
-            <View style={styles.card}>
-                <Text style={styles.nome}>{nomeEmpresa}</Text>
-                <Text style={styles.cotacao}>
-                    Última cotação: {item.c ? `$${item.c.toFixed(2)}` : 'N/A'}
-                </Text>
-                <TextInput
-                    style={styles.input}
-                    placeholder="Quantidade"
-                    keyboardType="numeric"
-                    value={quantidade}
-                    onChangeText={setQuantidade}
-                />
-                <Button title="Comprar" onPress={() => handleComprar(item.T, item.c)} />
-            </View>
-        );
-    };
+  const renderItem = ({ item }) => {
+    const nomeEmpresa = nomesEmpresas[item.T] || item.T;
 
     return (
-        <View style={styles.container}>
-            <Text style={styles.titulo}>Lista de Ações</Text>
-            <FlatList
-                data={acoes}
-                renderItem={renderItem}
-                keyExtractor={(item, index) => `${item.T}-${index}`}
-                contentContainerStyle={styles.lista}
-            />
-        </View>
+      <View style={styles.card}>
+        <Text style={styles.nome}>{nomeEmpresa}</Text>
+        <Text style={styles.cotacao}>
+          Última cotação: {item.c ? `$${item.c.toFixed(2)}` : 'N/A'}
+        </Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Quantidade"
+          keyboardType="numeric"
+          value={quantidade}
+          onChangeText={setQuantidade}
+        />
+        <Button title="Comprar" onPress={() => handleComprar(item.T, item.c)} />
+      </View>
     );
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.titulo}>Lista de Ações</Text>
+      <FlatList
+        data={acoes}
+        renderItem={renderItem}
+        keyExtractor={(item, index) => `${item.T}-${index}`}
+        contentContainerStyle={styles.lista}
+      />
+    </View>
+  );
 };
 
 export default AcoesView;

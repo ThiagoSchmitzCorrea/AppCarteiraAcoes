@@ -228,7 +228,7 @@ app.get('/historico/:userId', (req, res) => {
       valor,
       created_at
     FROM transactions
-    WHERE user_id = ?
+    WHERE user_id = ? AND tipo != 'dividendo'
     ORDER BY created_at DESC
   `;
 
@@ -240,7 +240,8 @@ app.get('/historico/:userId', (req, res) => {
 
     res.status(200).json(rows);
   });
-}); 
+});
+
 
 app.post('/registrar-dividendo', (req, res) => {
   const { userId, ticker, quantidade, valor } = req.body;

@@ -11,6 +11,7 @@ const DividendoView = () => {
     const carregarDividendos = async () => {
       try {
         const dividendosArmazenados = await obterDividendos(userId);
+        console.log('Dividendos carregados:', dividendosArmazenados);
         setDividendos(dividendosArmazenados);
       } catch (error) {
         Alert.alert('Erro', 'Não foi possível carregar os dividendos.');
@@ -20,7 +21,10 @@ const DividendoView = () => {
     const adicionarDividendos = async () => {
       try {
         const novosDividendos = await calcularEDepositarDividendos(userId);
-        setDividendos((prevDividendos) => [...novosDividendos, ...prevDividendos]);
+        setDividendos((prevDividendos) => [
+          ...novosDividendos,
+          ...prevDividendos,
+        ]);
       } catch (error) {
         Alert.alert('Erro', 'Erro ao adicionar dividendos automaticamente.');
       }
@@ -30,16 +34,18 @@ const DividendoView = () => {
 
     const intervalo = setInterval(() => {
       adicionarDividendos();
-    }, 7200000);
+    }, 720000);
 
-    return () => clearInterval(intervalo); 
+    return () => clearInterval(intervalo);
   }, [userId]);
 
   const renderItem = ({ item }) => (
     <View style={styles.itemContainer}>
       <Text style={styles.ticker}>Ticker: {item.ticker}</Text>
-      <Text>Valor Recebido: R$ {item.valor}</Text>
-      <Text>Data: {new Date(item.created_at).toLocaleString()}</Text>
+      <Text>Valor Recebido: R$ {item.valor.toFixed(2)}</Text>
+      <Text>
+        Data: {item.created_at ? new Date(item.created_at).toLocaleString() : 'N/A'}
+      </Text>
     </View>
   );
 

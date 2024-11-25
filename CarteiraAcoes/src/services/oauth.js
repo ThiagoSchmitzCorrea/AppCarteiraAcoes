@@ -1,7 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_URL = 'http://localhost:1234';
+const API_URL = 'http://192.168.0.178:1234';
 
 export const adicionarUsuario = async (nome, email, senha) => {
   try {

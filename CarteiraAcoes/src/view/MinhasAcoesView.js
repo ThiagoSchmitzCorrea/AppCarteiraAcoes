@@ -1,25 +1,30 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect } from 'react';
 import { View, Text, FlatList, TextInput, Button, StyleSheet, Alert } from 'react-native';
 import { UserContext } from '../context/UserContext';
-import useMinhasAcoes from '../components/MinhasAcoes';
+import MinhasAcoes from '../components/MinhasAcoes';
 
 const MinhasAcoesView = () => {
-  const { userId } = useContext(UserContext);
+  const { userId, atualizarAcoes, carregarHistorico, acoes } = useContext(UserContext);
   const {
-    acoes,
     quantidade,
     tickerSelecionado,
     selecionarTicker,
     alterarQuantidade,
     venderAcao,
-  } = useMinhasAcoes(userId);
+  } = MinhasAcoes(userId);
+
+  useEffect(() => {
+    atualizarAcoes();
+  }, [acoes]);
 
   const handleVender = async () => {
     try {
       const message = await venderAcao();
-      Alert.alert('Resultado', message);
+      Alert.alert('Sucesso', message);
+      await atualizarAcoes(); 
+      await carregarHistorico(); 
     } catch (error) {
-      Alert.alert('Erro', error.message);
+      Alert.alert('Erro', 'Erro ao vender ação.');
     }
   };
 
@@ -60,13 +65,44 @@ const MinhasAcoesView = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: '#f0f2f5' },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20 },
-  acaoContainer: { padding: 10, backgroundColor: '#fff', marginBottom: 10, borderRadius: 5 },
-  ticker: { fontSize: 18, fontWeight: 'bold' },
-  selected: { marginVertical: 10, fontSize: 16, fontWeight: 'bold', color: '#004d40' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 5, padding: 10, marginBottom: 10 },
-  prompt: { marginTop: 20, fontSize: 16, color: '#666' },
+  container: { 
+    flex: 1, 
+    padding: 20, 
+    backgroundColor: '#f0f2f5' 
+  },
+  title: { 
+    fontSize: 24, 
+    fontWeight: 'bold', 
+    marginBottom: 20 
+  },
+  acaoContainer: { 
+    padding: 10, 
+    backgroundColor: '#fff', 
+    marginBottom: 10, 
+    borderRadius: 5 
+  },
+  ticker: { 
+    fontSize: 18, 
+    fontWeight: 'bold' 
+  },
+  selected: { 
+    marginVertical: 10, 
+    fontSize: 16, 
+    fontWeight: 'bold', 
+    color: '#004d40' 
+  },
+  input: { 
+    borderWidth: 1, 
+    borderColor: '#ccc', 
+    borderRadius: 5, 
+    padding: 10, 
+    marginBottom: 10 
+  },
+  prompt: { 
+    marginTop: 20, 
+    fontSize: 16, 
+    color: '#666' 
+  },
 });
 
 export default MinhasAcoesView;

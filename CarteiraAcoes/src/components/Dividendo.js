@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const API_URL = 'http://192.168.0.178:1234';
 
-const PERCENTUAL_DIVIDENDO = 0.02; 
+const PERCENTUAL_DIVIDENDO = 0.02;
 
 export const calcularEDepositarDividendos = async (userId) => {
   try {
@@ -17,9 +17,10 @@ export const calcularEDepositarDividendos = async (userId) => {
     const detalhesDividendos = [];
 
     for (const acao of acoes) {
-      const valorDividendo = acao.quantidade && acao.price
-        ? acao.quantidade * acao.price * PERCENTUAL_DIVIDENDO
-        : 0;
+      const valorDividendo =
+        acao.quantidade && acao.price
+          ? acao.quantidade * acao.price * PERCENTUAL_DIVIDENDO
+          : 0;
 
       if (valorDividendo <= 0) {
         console.warn(`Dividendo ignorado para ${acao.ticker}: valor inválido.`);
@@ -30,14 +31,12 @@ export const calcularEDepositarDividendos = async (userId) => {
         userId,
         ticker: acao.ticker,
         quantidade: acao.quantidade,
-        valor: valorDividendo,
+        valor: parseFloat(valorDividendo.toFixed(2)),
       });
 
       detalhesDividendos.push({
         ticker: registroResponse.data.ticker,
-        valor: registroResponse.data.valor
-          ? parseFloat(registroResponse.data.valor).toFixed(2)
-          : '0.00', 
+        valor: parseFloat(registroResponse.data.valor), // Sempre como número
         created_at: new Date().toISOString(),
       });
     }
@@ -52,7 +51,10 @@ export const calcularEDepositarDividendos = async (userId) => {
 export const obterDividendos = async (userId) => {
   try {
     const response = await axios.get(`${API_URL}/dividendos/${userId}`);
-    return response.data;
+    return response.data.map((dividendo) => ({
+      ...dividendo,
+      valor: parseFloat(dividendo.valor), // Sempre como número
+    }));
   } catch (error) {
     console.error('Erro ao obter dividendos:', error.message);
     throw new Error('Erro ao obter dividendos.');

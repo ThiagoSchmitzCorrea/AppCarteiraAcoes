@@ -1,24 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import axios from 'axios';
+import { UserContext } from '../context/UserContext';
 
 const API_URL = 'http://192.168.0.178:1234';
 
-const useMinhasAcoes = (userId) => {
+const MinhasAcoes = (userId) => {
+  const { carregarSaldo } = useContext(UserContext); 
   const [acoes, setAcoes] = useState([]);
   const [quantidade, setQuantidade] = useState('');
   const [tickerSelecionado, setTickerSelecionado] = useState('');
 
-  useEffect(() => {
-    const fetchAcoes = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/acoes/${userId}`);
-        setAcoes(response.data);
-      } catch (error) {
-        console.error('Erro ao buscar ações do usuário:', error);
-        throw new Error('Erro ao buscar ações.');
-      }
-    };
+  const fetchAcoes = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/acoes/${userId}`);
+      setAcoes(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar ações do usuário:', error);
+    }
+  };
 
+  useEffect(() => {
     if (userId) fetchAcoes();
   }, [userId]);
 
@@ -41,15 +42,20 @@ const useMinhasAcoes = (userId) => {
         ticker: tickerSelecionado,
         quantidade: parseInt(quantidade, 10),
       });
+
       setQuantidade('');
       setTickerSelecionado('');
-      const updatedResponse = await axios.get(`${API_URL}/acoes/${userId}`);
-      setAcoes(updatedResponse.data);
+      await fetchAcoes(); 
+      await carregarSaldo(); 
       return response.data.message;
     } catch (error) {
       console.error('Erro ao vender ação:', error);
       throw new Error('Erro ao realizar venda.');
     }
+  };
+
+  const atualizarAcoes = async () => {
+    await fetchAcoes();
   };
 
   return {
@@ -59,7 +65,8 @@ const useMinhasAcoes = (userId) => {
     selecionarTicker,
     alterarQuantidade,
     venderAcao,
+    atualizarAcoes,
   };
 };
 
-export default useMinhasAcoes;
+export default MinhasAcoes;
