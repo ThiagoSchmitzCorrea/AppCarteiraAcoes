@@ -8,19 +8,20 @@ import Perfil from './src/view/PerfilView';
 import Carteira from './src/view/CarteiraView';
 import MinhasAcoes from './src/view/MinhasAcoesView';
 import Acoes from './src/view/AcoesView';
+import Dividendo from './src/view/DividendoView'; 
 import { UserProvider } from './src/context/UserContext';
 
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();
 
 function DrawerNavigator() {
-  console.log('DrawerNavigator carregado.');
   return (
     <Drawer.Navigator initialRouteName="Perfil">
       <Drawer.Screen name="Perfil" component={Perfil} />
       <Drawer.Screen name="Carteira" component={Carteira} />
       <Drawer.Screen name="Minhas Ações" component={MinhasAcoes} />
       <Drawer.Screen name="Ações" component={Acoes} />
+      <Drawer.Screen name="Dividendo" component={Dividendo} /> 
     </Drawer.Navigator>
   );
 }
@@ -33,6 +34,7 @@ export default function App() {
           <Stack.Screen name="Login" component={Login} />
           <Stack.Screen name="Registro" component={Registro} />
           <Stack.Screen name="Home" component={DrawerNavigator} />
+          <Stack.Screen name="Dividendo" component={Dividendo} /> 
         </Stack.Navigator>
       </NavigationContainer>
     </UserProvider>

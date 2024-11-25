@@ -34,12 +34,22 @@ db.run(`CREATE TABLE IF NOT EXISTS user_stocks (
 db.run(`CREATE TABLE IF NOT EXISTS transactions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
-    tipo TEXT NOT NULL, -- 'compra', 'venda', 'deposito', 'retirada'
-    ticker TEXT, -- Código da empresa (somente para compras/vendas)
-    quantidade INTEGER, -- Quantidade de ações (somente para compras/vendas)
-    valor REAL NOT NULL, -- Valor total da transação
+    tipo TEXT NOT NULL, 
+    ticker TEXT, 
+    quantidade INTEGER, 
+    valor REAL NOT NULL, 
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id)
- )`);
+)`);
+
+db.run(`CREATE TABLE IF NOT EXISTS dividends (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    ticker TEXT NOT NULL,
+    quantidade INTEGER NOT NULL,
+    valor REAL NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id)
+)`);
 
 module.exports = db;

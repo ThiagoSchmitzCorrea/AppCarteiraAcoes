@@ -240,5 +240,85 @@ app.get('/historico/:userId', (req, res) => {
 
     res.status(200).json(rows);
   });
+}); 
+
+app.post('/registrar-dividendo', (req, res) => {
+  const { userId, ticker, quantidade, valor } = req.body;
+
+  if (!userId || !ticker || quantidade <= 0 || valor <= 0) {
+    return res.status(400).json({ message: 'Dados inválidos para registrar dividendo.' });
+  }
+
+  const registrarDividendoSql = `
+    INSERT INTO dividends (user_id, ticker, quantidade, valor)
+    VALUES (?, ?, ?, ?)
+  `;
+  const registrarTransacaoSql = `
+    INSERT INTO transactions (user_id, tipo, ticker, quantidade, valor)
+    VALUES (?, 'dividendo', ?, ?, ?)
+  `;
+
+  db.serialize(() => {
+    db.run(registrarDividendoSql, [userId, ticker, quantidade, valor]);
+    db.run(registrarTransacaoSql, [userId, ticker, quantidade, valor], function (err) {
+      if (err) {
+        console.error('Erro ao registrar dividendo:', err.message);
+        return res.status(500).json({ message: 'Erro ao registrar dividendo.' });
+      }
+
+      res.status(200).json({
+        message: 'Dividendo registrado com sucesso.',
+        id: this.lastID,
+        ticker,
+        valor,
+      });
+    });
+  });
 });
 
+
+app.post('/registrar-transacao', (req, res) => {
+  const { userId, tipo, ticker, quantidade, valor } = req.body;
+
+  if (!userId || !tipo || !valor) {
+    return res.status(400).json({ message: 'Dados inválidos para registrar transação.' });
+  }
+
+  const sql = `
+    INSERT INTO transactions (user_id, tipo, ticker, quantidade, valor, created_at)
+    VALUES (?, ?, ?, ?, ?, datetime('now'))
+  `;
+
+  db.run(sql, [userId, tipo, ticker, quantidade, valor], function (err) {
+    if (err) {
+      console.error('Erro ao registrar transação:', err.message);
+      return res.status(500).json({ message: 'Erro ao registrar transação.' });
+    }
+
+    res.status(200).json({
+      message: 'Transação registrada com sucesso.',
+      ticker: ticker,
+      valor: valor,
+    });
+  });
+});
+
+app.get('/dividendos/:userId', (req, res) => {
+  const userId = req.params.userId;
+
+  const sql = `
+    SELECT ticker, quantidade, valor, created_at
+    FROM dividends
+    WHERE user_id = ?
+    ORDER BY created_at DESC
+  `;
+
+  db.all(sql, [userId], (err, rows) => {
+    if (err) {
+      console.error('Erro ao buscar dividendos:', err.message);
+      return res.status(500).json({ message: 'Erro ao buscar dividendos.' });
+    }
+
+    res.status(200).json(rows);
+  });
+});

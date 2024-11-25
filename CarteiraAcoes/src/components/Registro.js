@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
-import { adicionarUsuario } from '../../services/oauth';
+import { adicionarUsuario } from '../services/oauth';
 
 export default function Registro({ navigation }) {
   const { control, handleSubmit } = useForm();
