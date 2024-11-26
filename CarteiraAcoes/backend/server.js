@@ -1,6 +1,8 @@
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const cors = require('cors');
+const cron = require('node-cron');
+const axios = require('axios');
 const bodyParser = require('body-parser');
 const db = require('./database');
 const app = express();
@@ -242,42 +244,6 @@ app.get('/historico/:userId', (req, res) => {
   });
 });
 
-
-app.post('/registrar-dividendo', (req, res) => {
-  const { userId, ticker, quantidade, valor } = req.body;
-
-  if (!userId || !ticker || quantidade <= 0 || valor <= 0) {
-    return res.status(400).json({ message: 'Dados inválidos para registrar dividendo.' });
-  }
-
-  const registrarDividendoSql = `
-    INSERT INTO dividends (user_id, ticker, quantidade, valor)
-    VALUES (?, ?, ?, ?)
-  `;
-  const registrarTransacaoSql = `
-    INSERT INTO transactions (user_id, tipo, ticker, quantidade, valor)
-    VALUES (?, 'dividendo', ?, ?, ?)
-  `;
-
-  db.serialize(() => {
-    db.run(registrarDividendoSql, [userId, ticker, quantidade, valor]);
-    db.run(registrarTransacaoSql, [userId, ticker, quantidade, valor], function (err) {
-      if (err) {
-        console.error('Erro ao registrar dividendo:', err.message);
-        return res.status(500).json({ message: 'Erro ao registrar dividendo.' });
-      }
-
-      res.status(200).json({
-        message: 'Dividendo registrado com sucesso.',
-        id: this.lastID,
-        ticker,
-        valor,
-      });
-    });
-  });
-});
-
-
 app.post('/registrar-transacao', (req, res) => {
   const { userId, tipo, ticker, quantidade, valor } = req.body;
 
@@ -321,5 +287,224 @@ app.get('/dividendos/:userId', (req, res) => {
     }
 
     res.status(200).json(rows);
+  });
+});
+
+app.post('/calcular-dividendos', (req, res) => {
+  const { userId } = req.body;
+
+  if (!userId) {
+    return res.status(400).json({ message: 'ID do usuário é obrigatório.' });
+  }
+
+  const dividendosFixos = {
+    PBR: 0.5,  
+    VALE: 0.7, 
+    ITUB: 0.3, 
+    AAPL: 0.2, 
+    MSFT: 0.25, 
+  };
+
+  const buscarAcoesSql = `
+    SELECT ticker, quantidade
+    FROM user_stocks
+    WHERE user_id = ?
+  `;
+
+  db.all(buscarAcoesSql, [userId], (err, rows) => {
+    if (err) {
+      console.error('Erro ao buscar ações:', err.message);
+      return res.status(500).json({ message: 'Erro ao calcular dividendos.' });
+    }
+
+    if (!rows || rows.length === 0) {
+      return res.status(400).json({ message: 'Usuário não possui ações.' });
+    }
+
+    let totalDividendo = 0;
+
+    rows.forEach(({ ticker, quantidade }) => {
+      if (dividendosFixos[ticker] && quantidade > 0) {
+        totalDividendo += dividendosFixos[ticker] * quantidade;
+      }
+    });
+
+    if (totalDividendo === 0) {
+      return res.status(400).json({ message: 'Nenhum dividendo a ser pago.' });
+    }
+
+    const atualizarSaldoSql = `UPDATE balances SET saldo = saldo + ? WHERE user_id = ?`;
+    db.run(atualizarSaldoSql, [totalDividendo, userId], function (err) {
+      if (err) {
+        console.error('Erro ao atualizar saldo:', err.message);
+        return res.status(500).json({ message: 'Erro ao registrar dividendos.' });
+      }
+
+      const registrarTransacaoSql = `
+        INSERT INTO transactions (user_id, tipo, ticker, quantidade, valor)
+        VALUES (?, 'dividendo', NULL, NULL, ?)
+      `;
+      db.run(registrarTransacaoSql, [userId, totalDividendo], function (err) {
+        if (err) {
+          console.error('Erro ao registrar transação:', err.message);
+          return res.status(500).json({ message: 'Erro ao registrar transação.' });
+        }
+
+        res.status(200).json({
+          message: 'Dividendos adicionados com sucesso.',
+          totalDividendo,
+        });
+      });
+    });
+  });
+});
+
+app.get('/rentabilidade/:userId', (req, res) => {
+  const userId = req.params.userId;
+
+  const sql = `
+    SELECT 
+      r.ticker,
+      r.valor_inicial,
+      r.valor_atual,
+      r.rentabilidade
+    FROM rentabilidade r
+    WHERE r.user_id = ?
+  `;
+
+  db.all(sql, [userId], (err, rows) => {
+    if (err) {
+      console.error('Erro ao buscar rentabilidade:', err.message);
+      return res.status(500).json({ message: 'Erro ao buscar rentabilidade.' });
+    }
+
+    res.status(200).json(rows);
+  });
+});
+
+app.post('/atualizar-rentabilidade', (req, res) => {
+  const { userId, ticker, valorAtual } = req.body;
+
+  if (!userId || !ticker || !valorAtual) {
+    return res.status(400).json({ message: 'Dados incompletos para atualizar rentabilidade.' });
+  }
+
+  const sql = `
+    UPDATE rentabilidade
+    SET valor_atual = ?, 
+        rentabilidade = ((? - valor_inicial) / valor_inicial) * 100
+    WHERE user_id = ? AND ticker = ?
+  `;
+
+  db.run(sql, [valorAtual, valorAtual, userId, ticker], function (err) {
+    if (err) {
+      console.error('Erro ao atualizar rentabilidade:', err.message);
+      return res.status(500).json({ message: 'Erro ao atualizar rentabilidade.' });
+    }
+
+    res.status(200).json({ message: 'Rentabilidade atualizada com sucesso.' });
+  });
+});
+
+app.post('/sincronizar-precos', async (req, res) => {
+  const { userId } = req.body;
+
+  const buscarAcoesSql = `
+    SELECT DISTINCT ticker, price
+    FROM user_stocks
+    WHERE user_id = ? AND quantidade > 0
+  `;
+
+  db.all(buscarAcoesSql, [userId], async (err, tickers) => {
+    if (err) {
+      console.error('Erro ao buscar ações do usuário:', err.message);
+      return res.status(500).json({ message: 'Erro ao buscar ações do usuário.' });
+    }
+
+    try {
+      const precos = await Promise.all(
+        tickers.map(async ({ ticker, price: valorInicial }) => {
+          try {
+            const response = await axios.get(`https://api.polygon.io/v2/aggs/ticker/${ticker}/prev`, {
+              params: { apiKey: 'liop4mxpOpw3E8EzZXW_tR7WfdG2gWn7' },
+            });
+            const valorAtual = response.data.results[0]?.c || 0;
+
+            return {
+              ticker,
+              valorInicial,
+              valorAtual,
+            };
+          } catch (error) {
+            console.error(`Erro ao obter preço para o ticker ${ticker}:`, error.message);
+            return null;
+          }
+        })
+      );
+
+      const precosValidos = precos.filter((p) => p !== null);
+
+      precosValidos.forEach(({ ticker, valorInicial, valorAtual }) => {
+        const verificarSql = `
+          SELECT COUNT(*) AS count
+          FROM rentabilidade
+          WHERE user_id = ? AND ticker = ?
+        `;
+
+        db.get(verificarSql, [userId, ticker], (verificarErr, row) => {
+          if (verificarErr) {
+            console.error(`Erro ao verificar rentabilidade para o ticker ${ticker}:`, verificarErr.message);
+            return;
+          }
+
+          if (row.count === 0) {
+            const inserirSql = `
+              INSERT INTO rentabilidade (user_id, ticker, valor_inicial, valor_atual, rentabilidade)
+              VALUES (?, ?, ?, ?, ((? - ?) / ?) * 100)
+            `;
+            db.run(inserirSql, [userId, ticker, valorInicial, valorAtual, valorAtual, valorInicial, valorInicial], (inserirErr) => {
+              if (inserirErr) {
+                console.error(`Erro ao inserir rentabilidade para o ticker ${ticker}:`, inserirErr.message);
+              }
+            });
+          } else {
+            const atualizarSql = `
+              UPDATE rentabilidade
+              SET valor_atual = ?, rentabilidade = ((? - valor_inicial) / valor_inicial) * 100
+              WHERE user_id = ? AND ticker = ?
+            `;
+            db.run(atualizarSql, [valorAtual, valorAtual, userId, ticker], (atualizarErr) => {
+              if (atualizarErr) {
+                console.error(`Erro ao atualizar rentabilidade para o ticker ${ticker}:`, atualizarErr.message);
+              }
+            });
+          }
+        });
+      });
+
+      res.status(200).json({ message: 'Preços sincronizados e rentabilidade atualizada.' });
+    } catch (error) {
+      console.error('Erro ao sincronizar preços:', error.message);
+      res.status(500).json({ message: 'Erro ao sincronizar preços.' });
+    }
+  });
+});
+
+
+cron.schedule('0 * * * *', async () => {
+  console.log('Atualizando preços e rentabilidade automaticamente...');
+  const buscarUsuariosSql = `SELECT DISTINCT user_id FROM rentabilidade`;
+
+  db.all(buscarUsuariosSql, (err, usuarios) => {
+    if (err) {
+      console.error('Erro ao buscar usuários para atualização:', err.message);
+      return;
+    }
+
+    usuarios.forEach(({ user_id }) => {
+      axios.post('http://192.168.0.178:1234/sincronizar-precos', { userId: user_id }).catch((err) => {
+        console.error(`Erro ao atualizar preços para userId ${user_id}:`, err.message);
+      });
+    });
   });
 });

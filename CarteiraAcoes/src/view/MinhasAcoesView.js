@@ -15,14 +15,16 @@ const MinhasAcoesView = () => {
 
   useEffect(() => {
     atualizarAcoes();
-  }, [acoes]);
+  }, []);
+
+  const filtrarAcoesValidas = (acoes) => acoes.filter((acao) => acao.quantidade > 0);
 
   const handleVender = async () => {
     try {
       const message = await venderAcao();
       Alert.alert('Sucesso', message);
-      await atualizarAcoes(); 
-      await carregarHistorico(); 
+      await atualizarAcoes();
+      await carregarHistorico();
     } catch (error) {
       Alert.alert('Erro', 'Erro ao vender ação.');
     }
@@ -41,7 +43,7 @@ const MinhasAcoesView = () => {
     <View style={styles.container}>
       <Text style={styles.title}>Minhas Ações</Text>
       <FlatList
-        data={acoes}
+        data={filtrarAcoesValidas(acoes)} 
         renderItem={renderItem}
         keyExtractor={(item) => item.ticker}
       />

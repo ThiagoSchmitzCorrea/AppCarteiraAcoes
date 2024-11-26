@@ -3,6 +3,43 @@ import axios from 'axios';
 const API_URL = 'https://api.polygon.io';
 const API_KEY = 'liop4mxpOpw3E8EzZXW_tR7WfdG2gWn7';
 
+const FIXED_TICKERS = ['PBR', 'VALE', 'ITUB', 'AAPL', 'MSFT'];
+
+export const getDadosTickersEspecificos = async () => {
+  try {
+    const responses = await Promise.all(
+      FIXED_TICKERS.map((ticker) =>
+        axios.get(`${API_URL}/v2/aggs/ticker/${ticker}/prev`, {
+          params: { apiKey: API_KEY },
+        })
+      )
+    );
+
+    const dados = responses.map((response) => {
+      const result = response.data.results && response.data.results[0];
+      if (!result) {
+        console.warn(`Nenhum dado encontrado para o ticker: ${response.config.url}`);
+        return {
+          ticker: response.config.url.split('/').pop(), 
+          price: null,
+          volume: null,
+        };
+      }
+
+      return {
+        ticker: result.T,
+        price: result.c, 
+        volume: result.v, 
+      };
+    });
+
+    return dados.filter((acao) => acao.price !== null); 
+  } catch (error) {
+    console.error('Erro ao buscar dados dos tickers específicos:', error.message);
+    return [];
+  }
+};
+
 export const getEmpresas = async () => {
   try {
     const response = await axios.get(`${API_URL}/v3/reference/tickers`, {
@@ -11,7 +48,7 @@ export const getEmpresas = async () => {
         type: 'CS',
         market: 'stocks',
         active: true,
-        limit: 100,
+        limit: 10,
       },
     });
 
@@ -21,66 +58,4 @@ export const getEmpresas = async () => {
     console.error('Erro ao obter lista de empresas:', error);
     return [];
   }
-};
-
-export const getUltimaCotacao = async (ticker) => {
-  try {
-    const response = await axios.get(`${API_URL}/v2/aggs/ticker/${ticker}/prev`, {
-      params: {
-        apiKey: API_KEY,
-      },
-    });
-
-    if (response.data && response.data.results && response.data.results.length > 0) {
-      console.log(`Última cotação para ${ticker}:`, response.data.results[0]);
-      return response.data.results[0];
-    } else {
-      console.warn(`Nenhuma cotação encontrada para o ticker ${ticker}`);
-      return null;
-    }
-  } catch (error) {
-    console.error(`Erro ao obter cotação para o ticker ${ticker}:`, error);
-    return null;
-  }
-};
-
-export const getCotacoesComLimite = async (tickers) => {
-  const maxRequisicoes = 4;
-  const resultados = [];
-
-  const tickersLimitados = tickers.slice(0, maxRequisicoes);
-
-  for (const ticker of tickersLimitados) {
-    try {
-      const cotacao = await getUltimaCotacao(ticker);
-      if (cotacao && cotacao.T) {
-        resultados.push(cotacao);
-      }
-    } catch (error) {
-      console.error(`Erro ao obter cotação para o ticker ${ticker}:`, error);
-    }
-  }
-
-  return resultados;
-};
-
-export const getNomeEmpresaPorTicker = async (ticker) => {
-    try {
-        const response = await axios.get(`${API_URL}/v3/reference/tickers`, {
-            params: {
-                apiKey: API_KEY,
-                ticker: ticker,
-            },
-        });
-
-        if (response.data.results && response.data.results.length > 0) {
-            return response.data.results[0].name; 
-        } else {
-            console.warn(`Nome da empresa não encontrado para o ticker: ${ticker}`);
-            return ticker; 
-        }
-    } catch (error) {
-        console.error(`Erro ao buscar nome para o ticker ${ticker}:`, error);
-        return ticker;
-    }
 };

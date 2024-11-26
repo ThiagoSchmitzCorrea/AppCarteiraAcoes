@@ -1,61 +1,76 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, Alert } from 'react-native';
+import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { UserContext } from '../context/UserContext';
-import { calcularEDepositarDividendos, obterDividendos } from '../components/Dividendo';
+import { calcularDividendos } from '../components/Dividendo';
 
 const DividendoView = () => {
-  const { userId } = useContext(UserContext);
-  const [dividendos, setDividendos] = useState([]);
+  const { userId, carregarSaldo } = useContext(UserContext);
+  const [historicoDividendos, setHistoricoDividendos] = useState([]);
+
+  const handleCalcularDividendos = async () => {
+    try {
+      const response = await calcularDividendos(userId);
+
+      await carregarSaldo();
+
+      const registro = {
+        total: response?.totalDividendo || 0,
+        detalhes: response?.detalhes || [],
+        createdAt: new Date().toISOString(),
+      };
+
+      setHistoricoDividendos((prev) => [registro, ...prev]);
+
+      console.log(`Dividendos adicionados ao saldo:`);
+      console.log(`Total: R$ ${registro.total.toFixed(2)}`);
+      registro.detalhes.forEach((detalhe) =>
+        console.log(`Ação ${detalhe.ticker}: R$ ${detalhe.valor.toFixed(2)}`)
+      );
+    } catch (error) {
+      console.error('Erro ao calcular dividendos:', error);
+    }
+  };
 
   useEffect(() => {
-    const carregarDividendos = async () => {
-      try {
-        const dividendosArmazenados = await obterDividendos(userId);
-        console.log('Dividendos carregados:', dividendosArmazenados);
-        setDividendos(dividendosArmazenados);
-      } catch (error) {
-        Alert.alert('Erro', 'Não foi possível carregar os dividendos.');
-      }
-    };
+    const interval = setInterval(() => {
+      handleCalcularDividendos();
+    }, 720000); 
 
-    const adicionarDividendos = async () => {
-      try {
-        const novosDividendos = await calcularEDepositarDividendos(userId);
-        setDividendos((prevDividendos) => [
-          ...novosDividendos,
-          ...prevDividendos,
-        ]);
-      } catch (error) {
-        Alert.alert('Erro', 'Erro ao adicionar dividendos automaticamente.');
-      }
-    };
-
-    carregarDividendos();
-
-    const intervalo = setInterval(() => {
-      adicionarDividendos();
-    }, 720000);
-
-    return () => clearInterval(intervalo);
+    return () => clearInterval(interval);
   }, [userId]);
 
-  const renderItem = ({ item }) => (
-    <View style={styles.itemContainer}>
-      <Text style={styles.ticker}>Ticker: {item.ticker}</Text>
-      <Text>Valor Recebido: R$ {item.valor.toFixed(2)}</Text>
-      <Text>
-        Data: {item.created_at ? new Date(item.created_at).toLocaleString() : 'N/A'}
-      </Text>
-    </View>
-  );
+  const renderItem = ({ item }) => {
+    const total = item?.total ?? 0;
+    const createdAt = item?.createdAt ?? new Date().toISOString();
+    const detalhes = item?.detalhes ?? [];
+
+    return (
+      <View style={styles.itemContainer}>
+        <Text style={styles.totalText}>Total Recebido: R$ {total.toFixed(2)}</Text>
+        <Text>Data: {new Date(createdAt).toLocaleString()}</Text>
+        {detalhes.length > 0 && (
+          <View style={styles.detalhesContainer}>
+            {detalhes.map((detalhe, index) => (
+              <Text key={index} style={styles.detalheText}>
+                {detalhe.ticker}: R$ {detalhe.valor.toFixed(2)}
+              </Text>
+            ))}
+          </View>
+        )}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Dividendos Recebidos</Text>
+      <Text style={styles.title}>Dividendos</Text>
+      <Text style={styles.description}>
+        Os dividendos são calculados automaticamente e adicionados ao saldo.
+      </Text>
       <FlatList
-        data={dividendos}
+        data={historicoDividendos}
         renderItem={renderItem}
-        keyExtractor={(item, index) => `${item.ticker}-${index}`}
+        keyExtractor={(item, index) => `${item?.createdAt || index}`}
         contentContainerStyle={styles.list}
       />
     </View>
@@ -71,7 +86,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
+    marginBottom: 20,
     textAlign: 'center',
+  },
+  description: {
+    fontSize: 16,
+    textAlign: 'center',
+    color: '#666',
     marginBottom: 20,
   },
   list: {
@@ -82,10 +103,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginBottom: 10,
     borderRadius: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  ticker: {
-    fontSize: 18,
+  totalText: {
+    fontSize: 16,
     fontWeight: 'bold',
+  },
+  detalhesContainer: {
+    marginTop: 10,
+  },
+  detalheText: {
+    fontSize: 14,
+    color: '#555',
   },
 });
 

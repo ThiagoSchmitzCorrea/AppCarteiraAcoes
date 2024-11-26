@@ -52,4 +52,14 @@ db.run(`CREATE TABLE IF NOT EXISTS dividends (
     FOREIGN KEY(user_id) REFERENCES users(id)
 )`);
 
+db.run(`CREATE TABLE IF NOT EXISTS rentabilidade (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    ticker TEXT NOT NULL,
+    valor_inicial REAL NOT NULL,
+    valor_atual REAL NOT NULL,
+    rentabilidade REAL NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id)
+)`);
+
 module.exports = db;

@@ -9,6 +9,7 @@ import Carteira from './src/view/CarteiraView';
 import MinhasAcoes from './src/view/MinhasAcoesView';
 import Acoes from './src/view/AcoesView';
 import Dividendo from './src/view/DividendoView'; 
+import Dashboard from './src/view/DashboardView'; 
 import { UserProvider } from './src/context/UserContext';
 
 const Stack = createStackNavigator();
@@ -22,6 +23,7 @@ function DrawerNavigator() {
       <Drawer.Screen name="Minhas Ações" component={MinhasAcoes} />
       <Drawer.Screen name="Ações" component={Acoes} />
       <Drawer.Screen name="Dividendo" component={Dividendo} /> 
+      <Drawer.Screen name="Dashboard" component={Dashboard} /> 
     </Drawer.Navigator>
   );
 }
