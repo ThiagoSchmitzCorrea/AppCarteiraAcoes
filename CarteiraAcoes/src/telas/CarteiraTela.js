@@ -1,86 +1,62 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { View, Text, TextInput, Button, StyleSheet } from 'react-native';
-import axios from 'axios';
 import { UserContext } from '../context/UserContext';
-
-const API_URL = 'http://192.168.0.178:1234';
+import { obterSaldo, realizarDeposito, realizarRetirada } from '../services/oauth';
 
 const CarteiraTela = () => {
   const { userId, saldo, setSaldo } = useContext(UserContext);
   const [valor, setValor] = useState('');
 
   const fetchSaldo = async () => {
-    if (!userId) {
-      console.error('Erro: userId está indefinido');
-      alert('Erro ao obter saldo: ID de usuário não encontrado.');
-      return;
-    }
     try {
-      const response = await axios.get(`${API_URL}/saldo/${userId}`);
-      setSaldo(response.data.saldo);
+      const novoSaldo = await obterSaldo(userId);
+      setSaldo(novoSaldo);
     } catch (error) {
-      console.error('Erro ao obter saldo:', error);
       alert('Erro ao carregar saldo.');
     }
   };
 
   useEffect(() => {
-    fetchSaldo();
+    if (userId) {
+      fetchSaldo();
+    }
   }, [userId]);
 
-  const realizarDeposito = async (valor) => {
-    if (!userId) {
-      console.error('Erro: userId está indefinido');
-      alert('Erro ao realizar depósito: ID de usuário não encontrado.');
-      return;
-    }
+  const handleDeposito = async () => {
     if (!valor || valor <= 0) {
       alert('Erro: Valor inválido para depósito.');
       return;
     }
+
     try {
-      const response = await axios.post(`${API_URL}/deposito`, { userId, valor });
-      alert(response.data.message);
+      const mensagem = await realizarDeposito(userId, parseFloat(valor));
+      alert(mensagem);
       setValor('');
-      await fetchSaldo();
+      fetchSaldo();
     } catch (error) {
-      console.error('Erro ao realizar depósito:', error);
       alert('Erro ao realizar depósito.');
     }
   };
 
-  const realizarRetirada = async (valor) => {
-    if (!userId) {
-      console.error('Erro: userId está indefinido');
-      alert('Erro ao realizar retirada: ID de usuário não encontrado.');
-      return;
-    }
+  const handleRetirada = async () => {
     if (!valor || valor <= 0) {
       alert('Erro: Valor inválido para retirada.');
       return;
     }
+
     try {
-      const response = await axios.post(`${API_URL}/retirada`, { userId, valor });
-      alert(response.data.message);
+      const mensagem = await realizarRetirada(userId, parseFloat(valor));
+      alert(mensagem);
       setValor('');
-      await fetchSaldo();
+      fetchSaldo();
     } catch (error) {
-      console.error('Erro ao realizar retirada:', error);
       alert('Erro ao realizar retirada.');
     }
   };
 
-  const handleDeposito = () => {
-    realizarDeposito(parseFloat(valor));
-  };
-
-  const handleRetirada = () => {
-    realizarRetirada(parseFloat(valor));
-  };
-
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Saldo Atual: $ {saldo.toFixed(2)}</Text>
+      <Text style={styles.label}>Saldo Atual: R$ {saldo.toFixed(2)}</Text>
       <TextInput
         style={styles.input}
         placeholder="Digite o valor"
@@ -88,8 +64,10 @@ const CarteiraTela = () => {
         value={valor}
         onChangeText={setValor}
       />
-      <Button title="Depositar" onPress={handleDeposito} />
-      <Button title="Retirar" onPress={handleRetirada} />
+      <View style={styles.buttonContainer}>
+        <Button title="Depositar" onPress={handleDeposito} />
+        <Button title="Retirar" onPress={handleRetirada} />
+      </View>
     </View>
   );
 };
@@ -99,11 +77,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 20
   },
   label: {
     fontSize: 18,
-    marginBottom: 10,
+    marginBottom: 10
   },
   input: {
     borderWidth: 1,
@@ -111,8 +89,14 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     padding: 10,
     marginBottom: 10,
-    width: '80%',
+    width: '80%'
   },
+  buttonContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '60%',
+    marginTop: 10
+  }
 });
 
 export default CarteiraTela;

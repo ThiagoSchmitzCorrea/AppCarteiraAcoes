@@ -4,7 +4,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import LoginTela from './src/telas/LoginTela';
 import RegistroTela from './src/telas/RegistroTela';
-import PerfilTela from './src/telas/PerfilTela';
+import HistoricoTela from './src/telas/HistoricoTela';
 import CarteiraTela from './src/telas/CarteiraTela';
 import MinhasAcoesTela from './src/telas/MinhasAcoesTela';
 import AcoesTela from './src/telas/AcoesTela';
@@ -17,13 +17,14 @@ const Drawer = createDrawerNavigator();
 
 function DrawerNavigator() {
   return (
-    <Drawer.Navigator initialRouteName="Perfil">
-      <Drawer.Screen name="Perfil" component={PerfilTela} />
+    <Drawer.Navigator initialRouteName="Dashboard">
+      <Drawer.Screen name="Dashboard" component={DashboardTela} /> 
+      <Drawer.Screen name="Histórico" component={HistoricoTela} />
       <Drawer.Screen name="Carteira" component={CarteiraTela} />
       <Drawer.Screen name="Minhas Ações" component={MinhasAcoesTela} />
       <Drawer.Screen name="Ações" component={AcoesTela} />
       <Drawer.Screen name="Dividendo" component={DividendoTela} /> 
-      <Drawer.Screen name="Dashboard" component={DashboardTela} /> 
+      
     </Drawer.Navigator>
   );
 }

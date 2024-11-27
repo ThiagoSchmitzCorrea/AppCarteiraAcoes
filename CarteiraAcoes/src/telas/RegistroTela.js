@@ -10,19 +10,19 @@ const RegistroTela = ({ navigation }) => {
     try {
       const response = await adicionarUsuario(data.nome, data.email, data.senha);
       if (response.sucesso) {
-        alert('Usuário registrado com sucesso');
+        alert('Usuário registrado com sucesso!');
         navigation.navigate('Login');
       } else {
         alert(response.mensagem);
       }
     } catch (error) {
-      alert('Erro ao registrar usuário. Por favor, tente novamente.');
+      alert('Erro ao registrar usuário. Tente novamente.');
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Registrar</Text>
+      <Text style={styles.title}>Junte-se a nós!</Text>
       <Controller
         control={control}
         name="nome"
@@ -74,21 +74,19 @@ const RegistroTela = ({ navigation }) => {
   );
 };
 
-
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f0f2f5',
     padding: 20,
-    justifyContent: 'center',
+    justifyContent: 'center'
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#4caf50',
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 20
   },
   input: {
     backgroundColor: '#ffffff',
@@ -97,19 +95,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 10,
     marginVertical: 8,
-    fontSize: 16,
+    fontSize: 16
   },
   buttonPrimary: {
     backgroundColor: '#4caf50',
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10,
+    marginVertical: 10
   },
   buttonPrimaryText: {
     color: '#ffffff',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: 'bold'
   },
   buttonSecondary: {
     backgroundColor: 'transparent',
@@ -118,13 +116,13 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10,
+    marginVertical: 10
   },
   buttonSecondaryText: {
     color: '#4caf50',
     fontSize: 16,
-    fontWeight: 'bold',
-  },
+    fontWeight: 'bold'
+  }
 });
 
 export default RegistroTela;

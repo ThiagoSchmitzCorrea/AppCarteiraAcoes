@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useContext } from 'react'; 
+import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, FlatList, TextInput, Button, StyleSheet, Alert } from 'react-native';
-import axios from 'axios';
 import { UserContext } from '../context/UserContext';
-
-const API_URL = 'http://192.168.0.178:1234';
+import { obterAcoesDoUsuario, venderAcao } from '../services/oauth';
 
 const MinhasAcoesTela = () => {
   const { userId, carregarSaldo, atualizarAcoes, carregarHistorico, notas, adicionarNota, atualizarNota } =
@@ -15,8 +13,8 @@ const MinhasAcoesTela = () => {
 
   const fetchAcoes = async () => {
     try {
-      const response = await axios.get(`${API_URL}/acoes/${userId}`);
-      setAcoes(response.data);
+      const response = await obterAcoesDoUsuario(userId);
+      setAcoes(response);
     } catch (error) {
       console.error('Erro ao buscar ações do usuário:', error);
     }
@@ -53,13 +51,8 @@ const MinhasAcoesTela = () => {
     }
 
     try {
-      const response = await axios.post(`${API_URL}/vender`, {
-        userId,
-        ticker: tickerSelecionado,
-        quantidade: parseInt(quantidade, 10),
-      });
-
-      Alert.alert('Sucesso', response.data.message);
+      const response = await venderAcao(userId, tickerSelecionado, parseInt(quantidade, 10));
+      Alert.alert('Sucesso', response.message);
 
       setQuantidade('');
       setTickerSelecionado('');
@@ -142,13 +135,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f0f2f5',
-    padding: 20,
+    padding: 20
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 20,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   acaoContainer: {
     backgroundColor: '#ffffff',
@@ -159,25 +152,25 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 3
   },
   ticker: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: 'bold'
   },
   nota: {
     fontSize: 16,
     color: '#555',
-    marginVertical: 5,
+    marginVertical: 5
   },
   actionsContainer: {
     marginTop: 20,
-    alignItems: 'center',
+    alignItems: 'center'
   },
   selected: {
     fontSize: 16,
     fontWeight: 'bold',
-    marginBottom: 10,
+    marginBottom: 10
   },
   input: {
     borderWidth: 1,
@@ -185,19 +178,19 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     padding: 10,
     width: '100%',
-    marginBottom: 10,
+    marginBottom: 10
   },
   prompt: {
     marginTop: 20,
     fontSize: 16,
     textAlign: 'center',
-    color: '#666',
+    color: '#666'
   },
   emptyText: {
     textAlign: 'center',
     fontSize: 16,
-    color: '#999',
-  },
+    color: '#999'
+  }
 });
 
 export default MinhasAcoesTela;

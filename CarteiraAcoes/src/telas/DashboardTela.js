@@ -1,13 +1,11 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, Button, Dimensions } from 'react-native';
+import { View, Text, FlatList, StyleSheet, Button, Dimensions, TouchableOpacity, Alert } from 'react-native';
 import { PieChart, LineChart } from 'react-native-chart-kit';
-import axios from 'axios';
 import { UserContext } from '../context/UserContext';
+import { obterRentabilidade, sincronizarPrecos } from '../services/oauth';
 
-const API_URL = 'http://192.168.0.178:1234';
-
-const DashboardTela = () => {
-  const { userId, saldo, carregarSaldo, acoes } = useContext(UserContext);
+const DashboardTela = ({ navigation }) => {
+  const { userId, saldo, carregarSaldo, acoes, setUserId } = useContext(UserContext);
   const [rentabilidade, setRentabilidade] = useState([]);
   const [totalAcoes, setTotalAcoes] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -21,31 +19,45 @@ const DashboardTela = () => {
 
   const fetchRentabilidade = async () => {
     try {
-      const response = await axios.get(`${API_URL}/rentabilidade/${userId}`);
-      setRentabilidade(response.data);
+      const dadosRentabilidade = await obterRentabilidade(userId);
+      setRentabilidade(dadosRentabilidade);
     } catch (error) {
-      console.error('Erro ao buscar rentabilidade:', error.message);
-    }
-  };
-
-  const sincronizarPrecos = async () => {
-    try {
-      await axios.post(`${API_URL}/sincronizar-precos`, { userId });
-      fetchRentabilidade();
-    } catch (error) {
-      console.error('Erro ao sincronizar preços:', error.message);
+      alert('Erro ao carregar rentabilidade.');
     }
   };
 
   const handleCalcularRentabilidade = async () => {
     setLoading(true);
     try {
-      await sincronizarPrecos();
+      const mensagem = await sincronizarPrecos(userId);
+      alert(mensagem);
+      await fetchRentabilidade();
     } catch (error) {
-      console.error('Erro ao calcular rentabilidade:', error);
+      alert('Erro ao calcular rentabilidade.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Confirmação de Logout',
+      'Você tem certeza que deseja sair?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sim',
+          onPress: () => {
+            setUserId(null);
+            navigation.reset({
+              index: 0,
+              routes: [{ name: 'Login' }],
+            });
+          },
+        },
+      ],
+      { cancelable: true }
+    );
   };
 
   const calcularValoresAcoes = () => {
@@ -90,7 +102,7 @@ const DashboardTela = () => {
     <View style={styles.itemContainer}>
       <Text style={styles.tickerText}>Ação: {item.ticker}</Text>
       <Text style={styles.detailText}>
-        Rentabilidade: {item.rentabilidade ? item.rentabilidade.toFixed(2) : 0}%
+        Rentabilidade: {item.rentabilidade ? item.rentabilidade.toFixed(2) : 0}% 
       </Text>
     </View>
   );
@@ -99,7 +111,7 @@ const DashboardTela = () => {
     <View style={styles.container}>
       <Text style={styles.title}>Dashboard</Text>
       <View style={styles.infoContainer}>
-        <Text style={styles.infoText}>Saldo Atual: $ {saldo.toFixed(2)}</Text>
+        <Text style={styles.infoText}>Saldo Atual: R$ {saldo.toFixed(2)}</Text>
         <Text style={styles.infoText}>Total de Ações: {totalAcoes}</Text>
       </View>
 
@@ -181,6 +193,10 @@ const DashboardTela = () => {
       ) : (
         <Text style={styles.noDataText}>Nenhuma rentabilidade registrada.</Text>
       )}
+
+      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+        <Text style={styles.buttonPrimaryText}>Logout</Text>
+      </TouchableOpacity>
     </View>
   );
 };
@@ -232,6 +248,18 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#999',
     marginTop: 20,
+  },
+  logoutButton: {
+    backgroundColor: '#d32f2f',
+    padding: 15,
+    borderRadius: 8,
+    marginTop: 20,
+    alignItems: 'center',
+  },
+  buttonPrimaryText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
 

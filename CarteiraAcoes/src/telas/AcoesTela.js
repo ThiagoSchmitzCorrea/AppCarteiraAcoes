@@ -1,10 +1,8 @@
 import React, { useEffect, useState, useContext } from 'react';
 import { View, Text, StyleSheet, FlatList, TextInput, Button } from 'react-native';
-import axios from 'axios';
-import { getEmpresas, getDadosTickersEspecificos } from '../services/polygon';
+import { getDadosTickersEspecificos } from '../services/polygon';
+import { comprarAcao } from '../services/oauth';
 import { UserContext } from '../context/UserContext';
-
-const API_URL = 'http://192.168.0.178:1234';
 
 const AcoesTela = () => {
   const { userId, carregarSaldo, carregarHistorico, atualizarAcoes } = useContext(UserContext);
@@ -14,10 +12,7 @@ const AcoesTela = () => {
   useEffect(() => {
     const fetchAcoes = async () => {
       try {
-        const empresas = await getEmpresas(); 
-        const tickers = empresas.map((empresa) => empresa.ticker);
-
-        const dados = await getDadosTickersEspecificos(); 
+        const dados = await getDadosTickersEspecificos();
         setAcoes(dados);
 
         const initialQuantidades = {};
@@ -48,20 +43,13 @@ const AcoesTela = () => {
     }
 
     try {
-      const response = await axios.post(`${API_URL}/comprar`, {
-        userId,
-        ticker,
-        price,
-        quantidade,
-      });
-
-      alert(response.data.message);
+      const mensagem = await comprarAcao(userId, ticker, price, quantidade);
+      alert(mensagem);
 
       await carregarSaldo();
       await carregarHistorico();
       await atualizarAcoes();
     } catch (error) {
-      console.error('Erro ao comprar ação:', error);
       alert('Erro ao realizar compra.');
     }
 
@@ -74,7 +62,7 @@ const AcoesTela = () => {
   const renderItem = ({ item }) => (
     <View style={styles.card}>
       <Text style={styles.nome}>{item.ticker}</Text>
-      <Text style={styles.cotacao}>Preço Atual: $ {item.price.toFixed(2)}</Text>
+      <Text style={styles.cotacao}>Preço Atual: R$ {item.price.toFixed(2)}</Text>
       <TextInput
         style={styles.input}
         placeholder="Quantidade"
@@ -98,8 +86,6 @@ const AcoesTela = () => {
     </View>
   );
 };
-
-export default AcoesTela;
 
 const styles = StyleSheet.create({
   container: {
@@ -147,3 +133,5 @@ const styles = StyleSheet.create({
     width: '100%',
   },
 });
+
+export default AcoesTela;

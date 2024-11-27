@@ -2,19 +2,7 @@ import React, { useContext } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { UserContext } from '../context/UserContext';
-import axios from 'axios';
-
-const realizarLogin = async (email, senha) => {
-  try {
-    console.log('Fazendo requisição para login com:', { email, senha });
-    const response = await axios.post('http://192.168.0.178:1234/login', { email, senha });
-    console.log('Resposta do backend:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('Erro na requisição:', error);
-    throw error;
-  }
-};
+import { realizarLogin } from '../services/oauth';
 
 const LoginTela = ({ navigation }) => {
   const { setUserId } = useContext(UserContext);
@@ -24,7 +12,6 @@ const LoginTela = ({ navigation }) => {
     try {
       const response = await realizarLogin(data.email, data.senha);
       if (response.sucesso) {
-        console.log('Login bem-sucedido, userId:', response.userId, 'userName:', response.nome);
         setUserId(response.userId);
         navigation.navigate('Home', { nome: response.nome });
       } else {
@@ -37,7 +24,7 @@ const LoginTela = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Login</Text>
+      <Text style={styles.title}>Bem-Vindo!</Text>
       <Controller
         control={control}
         name="email"
@@ -70,7 +57,7 @@ const LoginTela = ({ navigation }) => {
         style={styles.buttonSecondary}
         onPress={() => navigation.navigate('Registro')}
       >
-        <Text style={styles.buttonSecondaryText}>Registrar</Text>
+        <Text style={styles.buttonSecondaryText}>Não tem uma conta? faça seu registro!</Text>
       </TouchableOpacity>
     </View>
   );
@@ -81,14 +68,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f0f2f5',
     padding: 20,
-    justifyContent: 'center',
+    justifyContent: 'center'
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#004d40',
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 20
   },
   input: {
     backgroundColor: '#ffffff',
@@ -97,19 +84,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 10,
     marginVertical: 8,
-    fontSize: 16,
+    fontSize: 16
   },
   buttonPrimary: {
     backgroundColor: '#4caf50',
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10,
+    marginVertical: 10
   },
   buttonPrimaryText: {
     color: '#ffffff',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: 'bold'
   },
   buttonSecondary: {
     backgroundColor: '#ffffff',
@@ -118,13 +105,13 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10,
+    marginVertical: 10
   },
   buttonSecondaryText: {
     color: '#4caf50',
     fontSize: 16,
-    fontWeight: 'bold',
-  },
+    fontWeight: 'bold'
+  }
 });
 
 export default LoginTela;

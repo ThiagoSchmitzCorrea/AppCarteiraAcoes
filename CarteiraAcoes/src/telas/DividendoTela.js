@@ -1,23 +1,11 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
-import axios from 'axios';
 import { UserContext } from '../context/UserContext';
-
-const API_URL = 'http://192.168.0.178:1234';
+import { calcularDividendos } from '../services/oauth';
 
 const DividendoTela = () => {
   const { userId, carregarSaldo } = useContext(UserContext);
   const [historicoDividendos, setHistoricoDividendos] = useState([]);
-
-  const calcularDividendos = async (userId) => {
-    try {
-      const response = await axios.post(`${API_URL}/calcular-dividendos`, { userId });
-      return response.data;
-    } catch (error) {
-      console.error('Erro ao calcular dividendos:', error.message);
-      throw new Error('Erro ao calcular dividendos.');
-    }
-  };
 
   const handleCalcularDividendos = async () => {
     try {
@@ -34,19 +22,19 @@ const DividendoTela = () => {
       setHistoricoDividendos((prev) => [registro, ...prev]);
 
       console.log(`Dividendos adicionados ao saldo:`);
-      console.log(`Total: $ ${registro.total.toFixed(2)}`);
+      console.log(`Total: R$ ${registro.total.toFixed(2)}`);
       registro.detalhes.forEach((detalhe) =>
-        console.log(`Ação ${detalhe.ticker}: $ ${detalhe.valor.toFixed(2)}`)
+        console.log(`Ação ${detalhe.ticker}: R$ ${detalhe.valor.toFixed(2)}`)
       );
     } catch (error) {
-      console.error('Erro ao calcular dividendos:', error);
+      console.error('Erro ao calcular dividendos:', error.message);
     }
   };
 
   useEffect(() => {
     const interval = setInterval(() => {
       handleCalcularDividendos();
-    }, 720000); // Mude aqui para alterar o tempo entre os dividendos ;)
+    }, 20000); // Mude o valor (em ms) para alterar a atualização dos dividendos
 
     return () => clearInterval(interval);
   }, [userId]);
@@ -58,13 +46,13 @@ const DividendoTela = () => {
 
     return (
       <View style={styles.itemContainer}>
-        <Text style={styles.totalText}>Total Recebido: $ {total.toFixed(2)}</Text>
+        <Text style={styles.totalText}>Total Recebido: R$ {total.toFixed(2)}</Text>
         <Text>Data: {new Date(createdAt).toLocaleString()}</Text>
         {detalhes.length > 0 && (
           <View style={styles.detalhesContainer}>
             {detalhes.map((detalhe, index) => (
               <Text key={index} style={styles.detalheText}>
-                {detalhe.ticker}: $ {detalhe.valor.toFixed(2)}
+                {detalhe.ticker}: R$ {detalhe.valor.toFixed(2)}
               </Text>
             ))}
           </View>
@@ -93,22 +81,22 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f0f2f5',
-    padding: 20,
+    padding: 20
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 20,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   description: {
     fontSize: 16,
     textAlign: 'center',
     color: '#666',
-    marginBottom: 20,
+    marginBottom: 20
   },
   list: {
-    paddingBottom: 20,
+    paddingBottom: 20
   },
   itemContainer: {
     padding: 10,
@@ -119,19 +107,19 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 3
   },
   totalText: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: 'bold'
   },
   detalhesContainer: {
-    marginTop: 10,
+    marginTop: 10
   },
   detalheText: {
     fontSize: 14,
-    color: '#555',
-  },
+    color: '#555'
+  }
 });
 
 export default DividendoTela;

@@ -1,9 +1,9 @@
 import React, { useContext, useEffect } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { UserContext } from '../context/UserContext';
 
-const PerfilTela = ({ navigation }) => {
-  const { userId, carregarHistorico, historico, setUserId } = useContext(UserContext);
+const HistoricoTela = ({ navigation }) => {
+  const { userId, carregarHistorico, historico } = useContext(UserContext);
 
   useEffect(() => {
     carregarHistorico(); 
@@ -24,27 +24,6 @@ const PerfilTela = ({ navigation }) => {
     );
   };
 
-  const handleLogout = () => {
-    Alert.alert(
-      'Confirmação de Logout',
-      'Você tem certeza que deseja sair?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Sim',
-          onPress: () => {
-            setUserId(null); 
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'Login' }], 
-            });
-          },
-        },
-      ],
-      { cancelable: true }
-    );
-  };
-
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Histórico</Text>
@@ -54,9 +33,6 @@ const PerfilTela = ({ navigation }) => {
         keyExtractor={(item, index) => `${item.ticker}-${index}`}
         contentContainerStyle={styles.list}
       />
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Text style={styles.buttonPrimaryText}>Logout</Text>
-      </TouchableOpacity>
     </View>
   );
 };
@@ -65,38 +41,27 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: '#f0f2f5'
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     marginBottom: 20,
+    textAlign: 'center'
   },
   list: {
-    paddingBottom: 20,
+    paddingBottom: 20
   },
   itemContainer: {
     padding: 10,
     backgroundColor: '#fff',
     marginBottom: 10,
-    borderRadius: 5,
+    borderRadius: 5
   },
   ticker: {
     fontSize: 18,
-    fontWeight: 'bold',
-  },
-  logoutButton: {
-    backgroundColor: '#d32f2f',
-    padding: 15,
-    borderRadius: 8,
-    marginTop: 20,
-    alignItems: 'center',
-  },
-  buttonPrimaryText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+    fontWeight: 'bold'
+  }
 });
 
-export default PerfilTela;
+export default HistoricoTela;

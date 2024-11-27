@@ -5,11 +5,16 @@ const API_URL = 'http://192.168.0.178:1234';
 
 export const adicionarUsuario = async (nome, email, senha) => {
   try {
-    const resposta = await axios.post(`${API_URL}/register`, { nome, email, senha });
-    return { sucesso: true, mensagem: 'Usuário registrado com sucesso.' };
+    const response = await axios.post(`${API_URL}/register`, { nome, email, senha });
+
+    if (response.status === 201) {
+      return { sucesso: true, mensagem: 'Usuário registrado com sucesso.' };
+    } else {
+      return { sucesso: false, mensagem: 'Erro ao registrar usuário.' };
+    }
   } catch (error) {
-    console.error('Erro ao registrar usuário:', error);
-    return { sucesso: false, mensagem: 'Erro ao registrar usuário.' };
+    console.error('Erro ao registrar usuário:', error.message);
+    return { sucesso: false, mensagem: 'Erro ao registrar usuário. Verifique se o email já está em uso.' };
   }
 };
 
@@ -17,21 +22,124 @@ export const realizarLogin = async (email, senha) => {
   try {
     const resposta = await axios.post(`${API_URL}/login`, { email, senha });
 
-    if (resposta.data.auth) {
-      await AsyncStorage.setItem('userToken', resposta.data.token);
-      await AsyncStorage.setItem('userName', resposta.data.nome);
-      return { sucesso: true, nome: resposta.data.nome };
+    if (resposta.data.sucesso) {
+      const { userId, nome } = resposta.data;
+
+      await AsyncStorage.setItem('userId', String(userId));
+      await AsyncStorage.setItem('userName', nome);
+
+      return { sucesso: true, userId, nome };
     } else {
-      return { sucesso: false, mensagem: 'Autenticação falhou.' };
+      return { sucesso: false, mensagem: resposta.data.mensagem };
     }
   } catch (error) {
-    console.error('Erro ao fazer login:', error);
+    console.error('Erro ao fazer login:', error.message);
     return { sucesso: false, mensagem: 'Erro ao fazer login.' };
   }
 };
 
+export const obterSaldo = async (userId) => {
+  try {
+    const response = await axios.get(`${API_URL}/saldo/${userId}`);
+    return response.data.saldo;
+  } catch (error) {
+    console.error('Erro ao obter saldo:', error.message);
+    throw new Error('Erro ao obter saldo.');
+  }
+};
+
+export const realizarDeposito = async (userId, valor) => {
+  try {
+    const response = await axios.post(`${API_URL}/deposito`, { userId, valor });
+    return response.data.message;
+  } catch (error) {
+    console.error('Erro ao realizar depósito:', error.message);
+    throw new Error('Erro ao realizar depósito.');
+  }
+};
+
+export const realizarRetirada = async (userId, valor) => {
+  try {
+    const response = await axios.post(`${API_URL}/retirada`, { userId, valor });
+    return response.data.message;
+  } catch (error) {
+    console.error('Erro ao realizar retirada:', error.message);
+    throw new Error('Erro ao realizar retirada.');
+  }
+};
+
+export const comprarAcao = async (userId, ticker, price, quantidade) => {
+  try {
+    const response = await axios.post(`${API_URL}/comprar`, { userId, ticker, price, quantidade });
+    return response.data.message;
+  } catch (error) {
+    console.error('Erro ao comprar ação:', error.message);
+    throw new Error('Erro ao registrar compra de ações.');
+  }
+};
+
+export const obterAcoesDoUsuario = async (userId) => {
+  try {
+    const response = await axios.get(`${API_URL}/acoes/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Erro ao buscar ações do usuário:', error.message);
+    throw new Error('Erro ao buscar ações do usuário.');
+  }
+};
+
+export const venderAcao = async (userId, ticker, quantidade) => {
+  try {
+    const response = await axios.post(`${API_URL}/vender`, { userId, ticker, quantidade });
+    return response.data.message;
+  } catch (error) {
+    console.error('Erro ao vender ação:', error.message);
+    throw new Error('Erro ao registrar venda de ações.');
+  }
+};
+
+export const obterRentabilidade = async (userId) => {
+  try {
+    const response = await axios.get(`${API_URL}/rentabilidade/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Erro ao obter rentabilidade:', error.message);
+    throw new Error('Erro ao obter rentabilidade.');
+  }
+};
+
+export const sincronizarPrecos = async (userId) => {
+  try {
+    const response = await axios.post(`${API_URL}/sincronizar-precos`, { userId });
+    return response.data.message;
+  } catch (error) {
+    console.error('Erro ao sincronizar preços:', error.message);
+    throw new Error('Erro ao sincronizar preços.');
+  }
+};
+
+export const calcularDividendos = async (userId) => {
+  try {
+    const response = await axios.post(`${API_URL}/calcular-dividendos`, { userId });
+    return response.data;
+  } catch (error) {
+    console.error('Erro ao calcular dividendos:', error.message);
+    throw new Error('Erro ao calcular dividendos.');
+  }
+};
+
+export const obterHistoricoDividendos = async (userId) => {
+  try {
+    const response = await axios.get(`${API_URL}/dividendos/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Erro ao obter histórico de dividendos:', error.message);
+    throw new Error('Erro ao obter histórico de dividendos.');
+  }
+};
+
 export const isAuthenticated = async () => {
-  const token = await AsyncStorage.getItem('userToken');
+  const token = await AsyncStorage.getItem('userId');
   return !!token;
 };
 
@@ -40,6 +148,6 @@ export const getUserName = async () => {
 };
 
 export const logout = async () => {
-  await AsyncStorage.removeItem('userToken');
+  await AsyncStorage.removeItem('userId');
   await AsyncStorage.removeItem('userName');
 };
