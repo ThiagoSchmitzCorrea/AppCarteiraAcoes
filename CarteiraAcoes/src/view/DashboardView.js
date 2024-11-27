@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, Button } from 'react-native';
+import { View, Text, FlatList, StyleSheet, Button, Dimensions } from 'react-native';
+import { PieChart } from 'react-native-chart-kit';
 import { UserContext } from '../context/UserContext';
 import { getRentabilidade, sincronizarPrecos } from '../components/Dashboard';
 
@@ -8,6 +9,7 @@ const DashboardView = () => {
   const [rentabilidade, setRentabilidade] = useState([]);
   const [totalAcoes, setTotalAcoes] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [dataGrafico, setDataGrafico] = useState([]);
 
   const calcularTotalAcoes = () => {
     const total = acoes.reduce((sum, acao) => sum + (acao.quantidade || 0), 0);
@@ -35,17 +37,28 @@ const DashboardView = () => {
     }
   };
 
+  const calcularValoresAcoes = () => {
+    const dados = acoes.map((acao) => ({
+      name: acao.ticker,
+      population: acao.quantidade * acao.price,
+      color: '#' + Math.floor(Math.random() * 16777215).toString(16),
+      legendFontColor: '#7F7F7F',
+      legendFontSize: 12,
+    }));
+    setDataGrafico(dados);
+  };
+
   useEffect(() => {
     if (userId) {
-      carregarSaldo(); 
-      fetchRentabilidade(); 
+      carregarSaldo();
+      fetchRentabilidade();
     }
   }, [userId]);
-  
+
   useEffect(() => {
     calcularTotalAcoes();
+    calcularValoresAcoes();
   }, [acoes]);
-  
 
   const renderItem = ({ item }) => (
     <View style={styles.itemContainer}>
@@ -63,6 +76,29 @@ const DashboardView = () => {
         <Text style={styles.infoText}>Saldo Atual: R$ {saldo.toFixed(2)}</Text>
         <Text style={styles.infoText}>Total de Ações: {totalAcoes}</Text>
       </View>
+      {dataGrafico.length > 0 ? (
+        <PieChart
+          data={dataGrafico}
+          width={Dimensions.get('window').width - 40}
+          height={220}
+          chartConfig={{
+            backgroundColor: '#1cc910',
+            backgroundGradientFrom: '#eff3ff',
+            backgroundGradientTo: '#efefef',
+            decimalPlaces: 2,
+            color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+            style: {
+              borderRadius: 16,
+            },
+          }}
+          accessor="population"
+          backgroundColor="transparent"
+          paddingLeft="15"
+          absolute
+        />
+      ) : (
+        <Text style={styles.noDataText}>Nenhuma ação para exibir.</Text>
+      )}
       <Button
         title="Calcular Rentabilidade"
         onPress={handleCalcularRentabilidade}

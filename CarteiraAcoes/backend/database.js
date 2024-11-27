@@ -42,16 +42,6 @@ db.run(`CREATE TABLE IF NOT EXISTS transactions (
     FOREIGN KEY(user_id) REFERENCES users(id)
 )`);
 
-db.run(`CREATE TABLE IF NOT EXISTS dividends (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    ticker TEXT NOT NULL,
-    quantidade INTEGER NOT NULL,
-    valor REAL NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY(user_id) REFERENCES users(id)
-)`);
-
 db.run(`CREATE TABLE IF NOT EXISTS rentabilidade (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
