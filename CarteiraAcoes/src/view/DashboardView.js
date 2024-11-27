@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, Button, Dimensions } from 'react-native';
-import { PieChart } from 'react-native-chart-kit';
+import { PieChart, LineChart } from 'react-native-chart-kit';
 import { UserContext } from '../context/UserContext';
 import { getRentabilidade, sincronizarPrecos } from '../components/Dashboard';
 
@@ -10,6 +10,7 @@ const DashboardView = () => {
   const [totalAcoes, setTotalAcoes] = useState(0);
   const [loading, setLoading] = useState(false);
   const [dataGrafico, setDataGrafico] = useState([]);
+  const [historicoSaldo, setHistoricoSaldo] = useState([]);
 
   const calcularTotalAcoes = () => {
     const total = acoes.reduce((sum, acao) => sum + (acao.quantidade || 0), 0);
@@ -48,9 +49,18 @@ const DashboardView = () => {
     setDataGrafico(dados);
   };
 
+  const registrarMudancaSaldo = (novoSaldo) => {
+    const dataAtual = new Date().toLocaleDateString();
+    setHistoricoSaldo((prev) => [
+      ...prev,
+      { data: dataAtual, saldo: novoSaldo },
+    ]);
+  };
+
   useEffect(() => {
     if (userId) {
       carregarSaldo();
+      registrarMudancaSaldo(saldo); // Adiciona o saldo inicial ao histórico
       fetchRentabilidade();
     }
   }, [userId]);
@@ -59,6 +69,12 @@ const DashboardView = () => {
     calcularTotalAcoes();
     calcularValoresAcoes();
   }, [acoes]);
+
+  useEffect(() => {
+    if (saldo) {
+      registrarMudancaSaldo(saldo); // Garante que o saldo sempre seja registrado
+    }
+  }, [saldo]);
 
   const renderItem = ({ item }) => (
     <View style={styles.itemContainer}>
@@ -76,6 +92,8 @@ const DashboardView = () => {
         <Text style={styles.infoText}>Saldo Atual: R$ {saldo.toFixed(2)}</Text>
         <Text style={styles.infoText}>Total de Ações: {totalAcoes}</Text>
       </View>
+
+      {/* Gráfico de Pizza */}
       {dataGrafico.length > 0 ? (
         <PieChart
           data={dataGrafico}
@@ -99,6 +117,47 @@ const DashboardView = () => {
       ) : (
         <Text style={styles.noDataText}>Nenhuma ação para exibir.</Text>
       )}
+
+      {/* Gráfico de Linhas */}
+      {historicoSaldo.length > 1 ? (
+        <LineChart
+          data={{
+            labels: historicoSaldo.map((item) => item.data),
+            datasets: [
+              {
+                data: historicoSaldo.map((item) => item.saldo),
+                strokeWidth: 2,
+              },
+            ],
+          }}
+          width={Dimensions.get('window').width - 40}
+          height={220}
+          chartConfig={{
+            backgroundColor: '#1cc910',
+            backgroundGradientFrom: '#eff3ff',
+            backgroundGradientTo: '#efefef',
+            decimalPlaces: 2,
+            color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+            labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+            style: {
+              borderRadius: 16,
+            },
+            propsForDots: {
+              r: '4',
+              strokeWidth: '2',
+              stroke: '#ffa726',
+            },
+          }}
+          bezier
+          style={{
+            marginVertical: 8,
+            borderRadius: 16,
+          }}
+        />
+      ) : (
+        <Text style={styles.noDataText}>Gráfico de saldo não disponível.</Text>
+      )}
+
       <Button
         title="Calcular Rentabilidade"
         onPress={handleCalcularRentabilidade}

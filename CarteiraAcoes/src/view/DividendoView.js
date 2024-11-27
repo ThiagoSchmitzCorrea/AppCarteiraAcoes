@@ -34,7 +34,7 @@ const DividendoView = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       handleCalcularDividendos();
-    }, 720000); 
+    }, 720000); // Mudar aqui para reduzir o tempo entre Dividendos ;)
 
     return () => clearInterval(interval);
   }, [userId]);
