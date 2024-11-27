@@ -1,33 +1,42 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import { View, Text, StyleSheet, FlatList, TextInput, Button } from 'react-native';
+import axios from 'axios';
+import { getEmpresas, getDadosTickersEspecificos } from '../services/polygon';
 import { UserContext } from '../context/UserContext';
-import { getDadosTickersEspecificos } from '../services/polygon';
 
+const API_URL = 'http://192.168.0.178:1234';
 
-const AcoesView = () => {
+const AcoesTela = () => {
   const { userId, carregarSaldo, carregarHistorico, atualizarAcoes } = useContext(UserContext);
   const [acoes, setAcoes] = useState([]);
   const [quantidades, setQuantidades] = useState({});
 
-  const fetchDataForTickers = async () => {
-    try {
-      const data = await getDadosTickersEspecificos();
-      setAcoes(data);
+  useEffect(() => {
+    const fetchAcoes = async () => {
+      try {
+        const empresas = await getEmpresas(); // Mantida a chamada para obter empresas
+        const tickers = empresas.map((empresa) => empresa.ticker);
 
-      const initialQuantidades = {};
-      data.forEach((acao) => {
-        initialQuantidades[acao.ticker] = '';
-      });
-      setQuantidades(initialQuantidades);
-    } catch (error) {
-      console.error('Erro ao buscar dados das ações específicas:', error);
-    }
-  };
+        const dados = await getDadosTickersEspecificos(); // Busca os dados das ações da API
+        setAcoes(dados);
+
+        const initialQuantidades = {};
+        dados.forEach((acao) => {
+          initialQuantidades[acao.ticker] = '';
+        });
+        setQuantidades(initialQuantidades);
+      } catch (error) {
+        console.error('Erro ao buscar dados das ações:', error);
+      }
+    };
+
+    fetchAcoes();
+  }, []);
 
   const handleChangeQuantidade = (ticker, value) => {
     setQuantidades((prevState) => ({
       ...prevState,
-      [ticker]: value, 
+      [ticker]: value,
     }));
   };
 
@@ -39,29 +48,18 @@ const AcoesView = () => {
     }
 
     try {
-      const response = await fetch('http://192.168.0.178:1234/comprar', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId,
-          ticker,
-          price,
-          quantidade,
-        }),
+      const response = await axios.post(`${API_URL}/comprar`, {
+        userId,
+        ticker,
+        price,
+        quantidade,
       });
 
-      const data = await response.json();
-      if (response.ok) {
-        alert(data.message);
+      alert(response.data.message);
 
-        await carregarSaldo();
-        await carregarHistorico();
-        await atualizarAcoes();
-      } else {
-        alert(data.message || 'Erro ao realizar compra.');
-      }
+      await carregarSaldo();
+      await carregarHistorico();
+      await atualizarAcoes();
     } catch (error) {
       console.error('Erro ao comprar ação:', error);
       alert('Erro ao realizar compra.');
@@ -69,13 +67,9 @@ const AcoesView = () => {
 
     setQuantidades((prevState) => ({
       ...prevState,
-      [ticker]: '', 
+      [ticker]: '',
     }));
   };
-
-  useEffect(() => {
-    fetchDataForTickers(); 
-  }, []);
 
   const renderItem = ({ item }) => (
     <View style={styles.card}>
@@ -85,7 +79,7 @@ const AcoesView = () => {
         style={styles.input}
         placeholder="Quantidade"
         keyboardType="numeric"
-        value={quantidades[item.ticker] || ''} 
+        value={quantidades[item.ticker] || ''}
         onChangeText={(value) => handleChangeQuantidade(item.ticker, value)}
       />
       <Button title="Comprar" onPress={() => handleComprar(item.ticker, item.price)} />
@@ -105,7 +99,7 @@ const AcoesView = () => {
   );
 };
 
-export default AcoesView;
+export default AcoesTela;
 
 const styles = StyleSheet.create({
   container: {

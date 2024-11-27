@@ -1,10 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, Button, Dimensions } from 'react-native';
 import { PieChart, LineChart } from 'react-native-chart-kit';
+import axios from 'axios';
 import { UserContext } from '../context/UserContext';
-import { getRentabilidade, sincronizarPrecos } from '../components/Dashboard';
 
-const DashboardView = () => {
+const API_URL = 'http://192.168.0.178:1234';
+
+const DashboardTela = () => {
   const { userId, saldo, carregarSaldo, acoes } = useContext(UserContext);
   const [rentabilidade, setRentabilidade] = useState([]);
   const [totalAcoes, setTotalAcoes] = useState(0);
@@ -19,18 +21,26 @@ const DashboardView = () => {
 
   const fetchRentabilidade = async () => {
     try {
-      const data = await getRentabilidade(userId);
-      setRentabilidade(data);
+      const response = await axios.get(`${API_URL}/rentabilidade/${userId}`);
+      setRentabilidade(response.data);
     } catch (error) {
-      console.error('Erro ao carregar rentabilidade:', error);
+      console.error('Erro ao buscar rentabilidade:', error.message);
+    }
+  };
+
+  const sincronizarPrecos = async () => {
+    try {
+      await axios.post(`${API_URL}/sincronizar-precos`, { userId });
+      fetchRentabilidade();
+    } catch (error) {
+      console.error('Erro ao sincronizar preços:', error.message);
     }
   };
 
   const handleCalcularRentabilidade = async () => {
     setLoading(true);
     try {
-      await sincronizarPrecos(userId);
-      fetchRentabilidade();
+      await sincronizarPrecos();
     } catch (error) {
       console.error('Erro ao calcular rentabilidade:', error);
     } finally {
@@ -60,7 +70,7 @@ const DashboardView = () => {
   useEffect(() => {
     if (userId) {
       carregarSaldo();
-      registrarMudancaSaldo(saldo); // Adiciona o saldo inicial ao histórico
+      registrarMudancaSaldo(saldo);
       fetchRentabilidade();
     }
   }, [userId]);
@@ -72,7 +82,7 @@ const DashboardView = () => {
 
   useEffect(() => {
     if (saldo) {
-      registrarMudancaSaldo(saldo); // Garante que o saldo sempre seja registrado
+      registrarMudancaSaldo(saldo);
     }
   }, [saldo]);
 
@@ -93,7 +103,6 @@ const DashboardView = () => {
         <Text style={styles.infoText}>Total de Ações: {totalAcoes}</Text>
       </View>
 
-      {/* Gráfico de Pizza */}
       {dataGrafico.length > 0 ? (
         <PieChart
           data={dataGrafico}
@@ -118,7 +127,6 @@ const DashboardView = () => {
         <Text style={styles.noDataText}>Nenhuma ação para exibir.</Text>
       )}
 
-      {/* Gráfico de Linhas */}
       {historicoSaldo.length > 1 ? (
         <LineChart
           data={{
@@ -227,4 +235,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default DashboardView;
+export default DashboardTela;

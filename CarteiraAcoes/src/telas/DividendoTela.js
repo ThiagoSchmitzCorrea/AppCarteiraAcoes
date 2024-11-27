@@ -1,11 +1,23 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
+import axios from 'axios';
 import { UserContext } from '../context/UserContext';
-import { calcularDividendos } from '../components/Dividendo';
 
-const DividendoView = () => {
+const API_URL = 'http://192.168.0.178:1234';
+
+const DividendoTela = () => {
   const { userId, carregarSaldo } = useContext(UserContext);
   const [historicoDividendos, setHistoricoDividendos] = useState([]);
+
+  const calcularDividendos = async (userId) => {
+    try {
+      const response = await axios.post(`${API_URL}/calcular-dividendos`, { userId });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao calcular dividendos:', error.message);
+      throw new Error('Erro ao calcular dividendos.');
+    }
+  };
 
   const handleCalcularDividendos = async () => {
     try {
@@ -34,7 +46,7 @@ const DividendoView = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       handleCalcularDividendos();
-    }, 720000); // Mudar aqui para reduzir o tempo entre Dividendos ;)
+    }, 720000); // 12 minutos
 
     return () => clearInterval(interval);
   }, [userId]);
@@ -122,4 +134,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default DividendoView;
+export default DividendoTela;
