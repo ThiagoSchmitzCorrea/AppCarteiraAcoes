@@ -80,7 +80,7 @@ const CarteiraTela = () => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Saldo Atual: R$ {saldo.toFixed(2)}</Text>
+      <Text style={styles.label}>Saldo Atual: $ {saldo.toFixed(2)}</Text>
       <TextInput
         style={styles.input}
         placeholder="Digite o valor"

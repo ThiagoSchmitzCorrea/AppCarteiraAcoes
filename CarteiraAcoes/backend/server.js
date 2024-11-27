@@ -18,14 +18,27 @@ app.post('/register', (req, res) => {
     return res.status(400).json({ message: 'Todos os campos (nome, email, senha) são obrigatórios.' });
   }
 
-  const sql = `INSERT INTO users (nome, email, senha) VALUES (?, ?, ?)`;
-  db.run(sql, [nome, email, senha], function (err) {
+  const sqlInsertUser = `INSERT INTO users (nome, email, senha) VALUES (?, ?, ?)`;
+  const sqlInsertBalance = `INSERT INTO balances (user_id, saldo) VALUES (?, ?)`;
+
+  db.run(sqlInsertUser, [nome, email, senha], function (err) {
     if (err) {
       return res.status(400).json({ message: 'Erro ao registrar usuário' });
     }
-    res.status(201).json({ id: this.lastID, nome, email });
+
+    const userId = this.lastID; 
+
+    db.run(sqlInsertBalance, [userId, 0], (err) => {
+      if (err) {
+        console.error('Erro ao criar entrada no saldo:', err.message);
+        return res.status(500).json({ message: 'Erro ao configurar saldo do usuário' });
+      }
+
+      res.status(201).json({ id: userId, nome, email, saldo: 0 });
+    });
   });
 });
+
 
 app.post('/login', (req, res) => {
   const { email, senha } = req.body;
@@ -216,6 +229,66 @@ app.post('/vender', (req, res) => {
         res.status(200).json({ message: 'Venda registrada com sucesso.', receita });
       });
     });
+  });
+});
+
+app.post('/nota', (req, res) => {
+  const { userId, ticker, note } = req.body;
+
+  if (!userId || !ticker || !note) {
+    return res.status(400).json({ message: 'Dados inválidos para adicionar nota.' });
+  }
+
+  const sql = `
+    INSERT INTO anotacoes (user_id, ticker, note) 
+    VALUES (?, ?, ?)
+  `;
+  db.run(sql, [userId, ticker, note], function (err) {
+    if (err) {
+      return res.status(500).json({ message: 'Erro ao adicionar nota.', error: err.message });
+    }
+    res.status(201).json({ message: 'Nota adicionada com sucesso.', id: this.lastID });
+  });
+});
+
+app.put('/nota', (req, res) => {
+  const { userId, ticker, note } = req.body;
+
+  if (!userId || !ticker || !note) {
+    return res.status(400).json({ message: 'Dados inválidos para atualizar nota.' });
+  }
+
+  const sql = `
+    UPDATE anotacoes 
+    SET note = ?, updated_at = datetime('now') 
+    WHERE user_id = ? AND ticker = ?
+  `;
+  db.run(sql, [note, userId, ticker], function (err) {
+    if (err) {
+      return res.status(500).json({ message: 'Erro ao atualizar nota.', error: err.message });
+    }
+
+    if (this.changes === 0) {
+      return res.status(404).json({ message: 'Nota não encontrada.' });
+    }
+
+    res.status(200).json({ message: 'Nota atualizada com sucesso.' });
+  });
+});
+
+app.get('/notas/:userId', (req, res) => {
+  const userId = req.params.userId;
+
+  const sql = `
+    SELECT ticker, note, created_at, updated_at 
+    FROM anotacoes
+    WHERE user_id = ?
+  `;
+  db.all(sql, [userId], (err, rows) => {
+    if (err) {
+      return res.status(500).json({ message: 'Erro ao buscar notas.', error: err.message });
+    }
+    res.status(200).json(rows);
   });
 });
 
@@ -490,7 +563,7 @@ app.post('/sincronizar-precos', async (req, res) => {
   });
 });
 
-
+  
 cron.schedule('0 * * * *', async () => {
   console.log('Atualizando preços e rentabilidade automaticamente...');
   const buscarUsuariosSql = `SELECT DISTINCT user_id FROM rentabilidade`;

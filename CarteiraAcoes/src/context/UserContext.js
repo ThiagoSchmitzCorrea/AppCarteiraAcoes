@@ -8,6 +8,7 @@ export const UserProvider = ({ children }) => {
   const [saldo, setSaldo] = useState(0);
   const [acoes, setAcoes] = useState([]);
   const [historico, setHistorico] = useState([]);
+  const [notas, setNotas] = useState([]);
 
   const API_URL = 'http://192.168.0.178:1234';
 
@@ -38,6 +39,33 @@ export const UserProvider = ({ children }) => {
     }
   };
 
+  const carregarNotas = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/notas/${userId}`);
+      setNotas(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar notas:', error);
+    }
+  };
+
+  const adicionarNota = async (ticker, note) => {
+    try {
+      await axios.post(`${API_URL}/nota`, { userId, ticker, note });
+      await carregarNotas();
+    } catch (error) {
+      console.error('Erro ao adicionar nota:', error);
+    }
+  };
+
+  const atualizarNota = async (ticker, note) => {
+    try {
+      await axios.put(`${API_URL}/nota`, { userId, ticker, note });
+      await carregarNotas();
+    } catch (error) {
+      console.error('Erro ao atualizar nota:', error);
+    }
+  };
+
   const atualizarSaldo = async () => {
     await carregarSaldo();
   };
@@ -51,6 +79,7 @@ export const UserProvider = ({ children }) => {
       carregarSaldo();
       carregarAcoes();
       carregarHistorico();
+      carregarNotas();
     }
   }, [userId]);
 
@@ -70,6 +99,10 @@ export const UserProvider = ({ children }) => {
         historico,
         setHistorico,
         carregarHistorico,
+        notas,
+        carregarNotas,
+        adicionarNota,
+        atualizarNota,
       }}
     >
       {children}

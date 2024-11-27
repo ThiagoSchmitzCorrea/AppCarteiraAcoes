@@ -17,7 +17,7 @@ const PerfilTela = ({ navigation }) => {
         <Text style={styles.ticker}>{ticker || 'N/A'}</Text>
         <Text>
           Tipo: {tipo.charAt(0).toUpperCase() + tipo.slice(1)} | Quantidade: {quantidade || 0} | 
-          Valor: R$ {valor ? valor.toFixed(2) : 'N/A'}
+          Valor: $ {valor ? valor.toFixed(2) : 'N/A'}
         </Text>
         <Text>Data: {created_at ? new Date(created_at).toLocaleString() : 'N/A'}</Text>
       </View>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext } from 'react'; 
 import { View, Text, FlatList, TextInput, Button, StyleSheet, Alert } from 'react-native';
 import axios from 'axios';
 import { UserContext } from '../context/UserContext';
@@ -6,10 +6,12 @@ import { UserContext } from '../context/UserContext';
 const API_URL = 'http://192.168.0.178:1234';
 
 const MinhasAcoesTela = () => {
-  const { userId, carregarSaldo, atualizarAcoes, carregarHistorico } = useContext(UserContext);
+  const { userId, carregarSaldo, atualizarAcoes, carregarHistorico, notas, adicionarNota, atualizarNota } =
+    useContext(UserContext);
   const [acoes, setAcoes] = useState([]);
   const [quantidade, setQuantidade] = useState('');
   const [tickerSelecionado, setTickerSelecionado] = useState('');
+  const [notaAtual, setNotaAtual] = useState('');
 
   const fetchAcoes = async () => {
     try {
@@ -31,6 +33,8 @@ const MinhasAcoesTela = () => {
 
   const selecionarTicker = (ticker) => {
     setTickerSelecionado(ticker);
+    const notaExistente = notas.find((nota) => nota.ticker === ticker);
+    setNotaAtual(notaExistente ? notaExistente.note : '');
   };
 
   const alterarQuantidade = (valor) => {
@@ -68,14 +72,36 @@ const MinhasAcoesTela = () => {
     }
   };
 
-  const renderItem = ({ item }) => (
-    <View style={styles.acaoContainer}>
-      <Text style={styles.ticker}>{item.ticker}</Text>
-      <Text>Preço: R$ {item.price.toFixed(2)}</Text>
-      <Text>Quantidade: {item.quantidade}</Text>
-      <Button title="Selecionar" onPress={() => selecionarTicker(item.ticker)} />
-    </View>
-  );
+  const handleSalvarNota = async () => {
+    if (!tickerSelecionado) {
+      Alert.alert('Erro', 'Selecione um ativo para adicionar ou editar uma nota.');
+      return;
+    }
+
+    const notaExistente = notas.find((nota) => nota.ticker === tickerSelecionado);
+    if (notaExistente) {
+      await atualizarNota(tickerSelecionado, notaAtual);
+    } else {
+      await adicionarNota(tickerSelecionado, notaAtual);
+    }
+
+    Alert.alert('Sucesso', 'Nota salva com sucesso.');
+    setNotaAtual('');
+  };
+
+  const renderItem = ({ item }) => {
+    const nota = notas.find((n) => n.ticker === item.ticker)?.note || '';
+
+    return (
+      <View style={styles.acaoContainer}>
+        <Text style={styles.ticker}>{item.ticker}</Text>
+        <Text>Preço: $ {item.price.toFixed(2)}</Text>
+        <Text>Quantidade: {item.quantidade}</Text>
+        <Text style={styles.nota}>Nota: {nota || 'Sem nota'}</Text>
+        <Button title="Selecionar" onPress={() => selecionarTicker(item.ticker)} />
+      </View>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -97,9 +123,16 @@ const MinhasAcoesTela = () => {
             onChangeText={alterarQuantidade}
           />
           <Button title="Vender" onPress={handleVender} />
+          <TextInput
+            style={styles.input}
+            placeholder="Adicionar ou editar nota"
+            value={notaAtual}
+            onChangeText={setNotaAtual}
+          />
+          <Button title="Salvar Nota" onPress={handleSalvarNota} />
         </View>
       ) : (
-        <Text style={styles.prompt}>Selecione uma ação para vender.</Text>
+        <Text style={styles.prompt}>Selecione uma ação para gerenciar.</Text>
       )}
     </View>
   );
@@ -131,6 +164,11 @@ const styles = StyleSheet.create({
   ticker: {
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  nota: {
+    fontSize: 16,
+    color: '#555',
+    marginVertical: 5,
   },
   actionsContainer: {
     marginTop: 20,

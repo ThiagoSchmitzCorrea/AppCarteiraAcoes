@@ -14,10 +14,10 @@ const AcoesTela = () => {
   useEffect(() => {
     const fetchAcoes = async () => {
       try {
-        const empresas = await getEmpresas(); // Mantida a chamada para obter empresas
+        const empresas = await getEmpresas(); 
         const tickers = empresas.map((empresa) => empresa.ticker);
 
-        const dados = await getDadosTickersEspecificos(); // Busca os dados das ações da API
+        const dados = await getDadosTickersEspecificos(); 
         setAcoes(dados);
 
         const initialQuantidades = {};
@@ -74,7 +74,7 @@ const AcoesTela = () => {
   const renderItem = ({ item }) => (
     <View style={styles.card}>
       <Text style={styles.nome}>{item.ticker}</Text>
-      <Text style={styles.cotacao}>Preço Atual: R$ {item.price.toFixed(2)}</Text>
+      <Text style={styles.cotacao}>Preço Atual: $ {item.price.toFixed(2)}</Text>
       <TextInput
         style={styles.input}
         placeholder="Quantidade"

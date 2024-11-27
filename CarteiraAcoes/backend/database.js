@@ -52,4 +52,15 @@ db.run(`CREATE TABLE IF NOT EXISTS rentabilidade (
     FOREIGN KEY(user_id) REFERENCES users(id)
 )`);
 
+db.run(`CREATE TABLE IF NOT EXISTS anotacoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    ticker TEXT NOT NULL,
+    note TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id)
+)`);
+
+
 module.exports = db;

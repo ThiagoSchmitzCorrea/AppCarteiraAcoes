@@ -99,7 +99,7 @@ const DashboardTela = () => {
     <View style={styles.container}>
       <Text style={styles.title}>Dashboard</Text>
       <View style={styles.infoContainer}>
-        <Text style={styles.infoText}>Saldo Atual: R$ {saldo.toFixed(2)}</Text>
+        <Text style={styles.infoText}>Saldo Atual: $ {saldo.toFixed(2)}</Text>
         <Text style={styles.infoText}>Total de Ações: {totalAcoes}</Text>
       </View>
 

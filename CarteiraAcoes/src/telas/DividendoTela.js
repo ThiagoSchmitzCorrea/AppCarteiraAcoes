@@ -34,9 +34,9 @@ const DividendoTela = () => {
       setHistoricoDividendos((prev) => [registro, ...prev]);
 
       console.log(`Dividendos adicionados ao saldo:`);
-      console.log(`Total: R$ ${registro.total.toFixed(2)}`);
+      console.log(`Total: $ ${registro.total.toFixed(2)}`);
       registro.detalhes.forEach((detalhe) =>
-        console.log(`Ação ${detalhe.ticker}: R$ ${detalhe.valor.toFixed(2)}`)
+        console.log(`Ação ${detalhe.ticker}: $ ${detalhe.valor.toFixed(2)}`)
       );
     } catch (error) {
       console.error('Erro ao calcular dividendos:', error);
@@ -46,7 +46,7 @@ const DividendoTela = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       handleCalcularDividendos();
-    }, 720000); // 12 minutos
+    }, 720000); // Mude aqui para alterar o tempo entre os dividendos ;)
 
     return () => clearInterval(interval);
   }, [userId]);
@@ -58,13 +58,13 @@ const DividendoTela = () => {
 
     return (
       <View style={styles.itemContainer}>
-        <Text style={styles.totalText}>Total Recebido: R$ {total.toFixed(2)}</Text>
+        <Text style={styles.totalText}>Total Recebido: $ {total.toFixed(2)}</Text>
         <Text>Data: {new Date(createdAt).toLocaleString()}</Text>
         {detalhes.length > 0 && (
           <View style={styles.detalhesContainer}>
             {detalhes.map((detalhe, index) => (
               <Text key={index} style={styles.detalheText}>
-                {detalhe.ticker}: R$ {detalhe.valor.toFixed(2)}
+                {detalhe.ticker}: $ {detalhe.valor.toFixed(2)}
               </Text>
             ))}
           </View>
