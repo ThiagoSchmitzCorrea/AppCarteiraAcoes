@@ -10,7 +10,7 @@ export const UserProvider = ({ children }) => {
   const [historico, setHistorico] = useState([]);
   const [notas, setNotas] = useState([]);
 
-  const API_URL = 'http://192.168.0.178:1234';
+  const API_URL = 'https://stockhub-rojk.onrender.com';
 
   const carregarToken = async () => {
     const token = await AsyncStorage.getItem('token');
