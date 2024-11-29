@@ -13,18 +13,18 @@ const LoginTela = ({ navigation }) => {
       const response = await realizarLogin(data.email, data.senha);
       if (response.sucesso) {
         setUserId(response.userId);
-        navigation.navigate('Home', { nome: response.nome });
+        navigation.navigate('Home');
       } else {
         alert(response.mensagem);
       }
     } catch (error) {
-      alert('Erro ao tentar realizar login.');
+      alert('Erro ao tentar realizar login. Verifique sua conexão ou tente novamente.');
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bem-Vindo!</Text>
+      <Text style={styles.title}>Bem-Vindo ao StockHub!</Text>
       <Controller
         control={control}
         name="email"
@@ -32,6 +32,7 @@ const LoginTela = ({ navigation }) => {
           <TextInput
             style={styles.input}
             placeholder="Email"
+            keyboardType="email-address"
             onChangeText={onChange}
             value={value}
           />
@@ -57,7 +58,9 @@ const LoginTela = ({ navigation }) => {
         style={styles.buttonSecondary}
         onPress={() => navigation.navigate('Registro')}
       >
-        <Text style={styles.buttonSecondaryText}>Não tem uma conta? faça seu registro!</Text>
+        <Text style={styles.buttonSecondaryText}>
+          Não tem uma conta? Faça seu registro!
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -68,14 +71,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f0f2f5',
     padding: 20,
-    justifyContent: 'center'
+    justifyContent: 'center',
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#004d40',
     textAlign: 'center',
-    marginBottom: 20
+    marginBottom: 20,
   },
   input: {
     backgroundColor: '#ffffff',
@@ -84,19 +87,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 10,
     marginVertical: 8,
-    fontSize: 16
+    fontSize: 16,
   },
   buttonPrimary: {
     backgroundColor: '#4caf50',
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10
+    marginVertical: 10,
   },
   buttonPrimaryText: {
     color: '#ffffff',
     fontSize: 16,
-    fontWeight: 'bold'
+    fontWeight: 'bold',
   },
   buttonSecondary: {
     backgroundColor: '#ffffff',
@@ -105,13 +108,13 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10
+    marginVertical: 10,
   },
   buttonSecondaryText: {
     color: '#4caf50',
     fontSize: 16,
-    fontWeight: 'bold'
-  }
+    fontWeight: 'bold',
+  },
 });
 
 export default LoginTela;

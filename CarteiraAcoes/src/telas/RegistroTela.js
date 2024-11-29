@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { adicionarUsuario } from '../services/oauth';
 
@@ -7,16 +7,22 @@ const RegistroTela = ({ navigation }) => {
   const { control, handleSubmit } = useForm();
 
   const onSubmit = async (data) => {
+    if (!data.nome || !data.email || !data.senha) {
+      Alert.alert('Erro', 'Todos os campos são obrigatórios.');
+      return;
+    }
+
     try {
       const response = await adicionarUsuario(data.nome, data.email, data.senha);
       if (response.sucesso) {
-        alert('Usuário registrado com sucesso!');
-        navigation.navigate('Login');
+        Alert.alert('Sucesso', 'Usuário registrado com sucesso!', [
+          { text: 'OK', onPress: () => navigation.navigate('Login') },
+        ]);
       } else {
-        alert(response.mensagem);
+        Alert.alert('Erro', response.mensagem);
       }
     } catch (error) {
-      alert('Erro ao registrar usuário. Tente novamente.');
+      Alert.alert('Erro', 'Erro ao registrar usuário. Tente novamente.');
     }
   };
 
@@ -26,6 +32,7 @@ const RegistroTela = ({ navigation }) => {
       <Controller
         control={control}
         name="nome"
+        rules={{ required: 'O nome é obrigatório.' }}
         render={({ field: { onChange, value } }) => (
           <TextInput
             style={styles.input}
@@ -38,6 +45,13 @@ const RegistroTela = ({ navigation }) => {
       <Controller
         control={control}
         name="email"
+        rules={{
+          required: 'O email é obrigatório.',
+          pattern: {
+            value: /^\S+@\S+\.\S+$/,
+            message: 'Digite um email válido.',
+          },
+        }}
         render={({ field: { onChange, value } }) => (
           <TextInput
             style={styles.input}
@@ -51,6 +65,7 @@ const RegistroTela = ({ navigation }) => {
       <Controller
         control={control}
         name="senha"
+        rules={{ required: 'A senha é obrigatória.' }}
         render={({ field: { onChange, value } }) => (
           <TextInput
             style={styles.input}
@@ -79,14 +94,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f0f2f5',
     padding: 20,
-    justifyContent: 'center'
+    justifyContent: 'center',
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#4caf50',
     textAlign: 'center',
-    marginBottom: 20
+    marginBottom: 20,
   },
   input: {
     backgroundColor: '#ffffff',
@@ -95,19 +110,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 10,
     marginVertical: 8,
-    fontSize: 16
+    fontSize: 16,
   },
   buttonPrimary: {
     backgroundColor: '#4caf50',
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10
+    marginVertical: 10,
   },
   buttonPrimaryText: {
     color: '#ffffff',
     fontSize: 16,
-    fontWeight: 'bold'
+    fontWeight: 'bold',
   },
   buttonSecondary: {
     backgroundColor: 'transparent',
@@ -116,13 +131,13 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
-    marginVertical: 10
+    marginVertical: 10,
   },
   buttonSecondaryText: {
     color: '#4caf50',
     fontSize: 16,
-    fontWeight: 'bold'
-  }
+    fontWeight: 'bold',
+  },
 });
 
 export default RegistroTela;

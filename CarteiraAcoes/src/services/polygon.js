@@ -1,39 +1,46 @@
 import axios from 'axios';
 
+const polygonInstance = axios.create();
 const API_URL = 'https://api.polygon.io';
-const API_KEY = 'liop4mxpOpw3E8EzZXW_tR7WfdG2gWn7';
+const API_KEY = '4CGp42KiBMk2ZIY6XNjNCtLMqsQwk5nP';
 
 const FIXED_TICKERS = ['PBR', 'VALE', 'ITUB', 'AAPL', 'MSFT'];
 
 export const getDadosTickersEspecificos = async () => {
   try {
     const responses = await Promise.all(
-      FIXED_TICKERS.map((ticker) =>
-        axios.get(`${API_URL}/v2/aggs/ticker/${ticker}/prev`, {
+      FIXED_TICKERS.map(async (ticker) => {
+        const url = `${API_URL}/v2/aggs/ticker/${ticker}/prev?apiKey=${API_KEY}`;
+        console.log('URL formada:', url); 
+        const response = await polygonInstance.get(url, {
           params: { apiKey: API_KEY },
-        })
-      )
+        });
+        return response.data.results[0]; 
+      })
+    );
+    return responses.filter((res) => res !== null);
+  } catch (error) {
+    console.error('Erro ao buscar dados dos tickers específicos:', error.message);
+    return [];
+  }
+};
+
+
+export const getDadosTickersEspecificosSemInterferencias = async () => {
+  try {
+    const responses = await Promise.all(
+      FIXED_TICKERS.map(async (ticker) => {
+        const url = `${API_URL}/v2/aggs/ticker/${ticker}/prev`;
+        console.log(`URL chamada sem interceptores: ${url}`);
+        const response = await polygonInstance.get(url, {
+          params: { apiKey: API_KEY },
+        });
+        return response.data.results[0];
+      })
     );
 
-    const dados = responses.map((response) => {
-      const result = response.data.results && response.data.results[0];
-      if (!result) {
-        console.warn(`Nenhum dado encontrado para o ticker: ${response.config.url}`);
-        return {
-          ticker: response.config.url.split('/').pop(), 
-          price: null,
-          volume: null,
-        };
-      }
-
-      return {
-        ticker: result.T,
-        price: result.c, 
-        volume: result.v, 
-      };
-    });
-
-    return dados.filter((acao) => acao.price !== null); 
+    const dados = responses.filter((res) => res !== null); 
+    return dados;
   } catch (error) {
     console.error('Erro ao buscar dados dos tickers específicos:', error.message);
     return [];

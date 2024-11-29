@@ -1,16 +1,22 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { View, Text, FlatList, StyleSheet, Alert } from 'react-native';
 import { UserContext } from '../context/UserContext';
 import { calcularDividendos } from '../services/oauth';
 
 const DividendoTela = () => {
   const { userId, carregarSaldo } = useContext(UserContext);
   const [historicoDividendos, setHistoricoDividendos] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   const handleCalcularDividendos = async () => {
+    if (!userId) {
+      Alert.alert('Erro', 'Usuário não autenticado.');
+      return;
+    }
+
+    setLoading(true);
     try {
       const response = await calcularDividendos(userId);
-
       await carregarSaldo();
 
       const registro = {
@@ -20,29 +26,27 @@ const DividendoTela = () => {
       };
 
       setHistoricoDividendos((prev) => [registro, ...prev]);
-
-      console.log(`Dividendos adicionados ao saldo:`);
-      console.log(`Total: R$ ${registro.total.toFixed(2)}`);
-      registro.detalhes.forEach((detalhe) =>
-        console.log(`Ação ${detalhe.ticker}: R$ ${detalhe.valor.toFixed(2)}`)
-      );
     } catch (error) {
-      console.error('Erro ao calcular dividendos:', error.message);
+      Alert.alert('Erro ao calcular dividendos', error.message || 'Tente novamente mais tarde.');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    if (userId) {
       handleCalcularDividendos();
-    }, 20000); // Mude o valor (em ms) para alterar a atualização dos dividendos
-
-    return () => clearInterval(interval);
+      const interval = setInterval(() => {
+        handleCalcularDividendos();
+      }, 20000); // Modifique aqui o tempo (em ms) entre os dividendos
+      return () => clearInterval(interval);
+    }
   }, [userId]);
 
   const renderItem = ({ item }) => {
-    const total = item?.total ?? 0;
-    const createdAt = item?.createdAt ?? new Date().toISOString();
-    const detalhes = item?.detalhes ?? [];
+    const total = item?.total || 0;
+    const createdAt = item?.createdAt || new Date().toISOString();
+    const detalhes = item?.detalhes || [];
 
     return (
       <View style={styles.itemContainer}>
@@ -67,6 +71,7 @@ const DividendoTela = () => {
       <Text style={styles.description}>
         Os dividendos são calculados automaticamente e adicionados ao saldo.
       </Text>
+      {loading && <Text style={styles.loadingText}>Calculando dividendos...</Text>}
       <FlatList
         data={historicoDividendos}
         renderItem={renderItem}
@@ -81,22 +86,28 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f0f2f5',
-    padding: 20
+    padding: 20,
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 20,
-    textAlign: 'center'
+    textAlign: 'center',
   },
   description: {
     fontSize: 16,
     textAlign: 'center',
     color: '#666',
-    marginBottom: 20
+    marginBottom: 20,
+  },
+  loadingText: {
+    textAlign: 'center',
+    fontSize: 16,
+    color: '#007BFF',
+    marginBottom: 20,
   },
   list: {
-    paddingBottom: 20
+    paddingBottom: 20,
   },
   itemContainer: {
     padding: 10,
@@ -107,19 +118,19 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3
+    elevation: 3,
   },
   totalText: {
     fontSize: 16,
-    fontWeight: 'bold'
+    fontWeight: 'bold',
   },
   detalhesContainer: {
-    marginTop: 10
+    marginTop: 10,
   },
   detalheText: {
     fontSize: 14,
-    color: '#555'
-  }
+    color: '#555',
+  },
 });
 
 export default DividendoTela;

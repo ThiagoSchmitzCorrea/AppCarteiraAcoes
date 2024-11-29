@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useContext } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, Button } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, Button, Alert } from 'react-native';
 import { getDadosTickersEspecificos } from '../services/polygon';
 import { comprarAcao } from '../services/oauth';
 import { UserContext } from '../context/UserContext';
@@ -12,21 +12,26 @@ const AcoesTela = () => {
   useEffect(() => {
     const fetchAcoes = async () => {
       try {
+        console.log("Iniciando busca de ações...");
         const dados = await getDadosTickersEspecificos();
-        setAcoes(dados);
-
-        const initialQuantidades = {};
-        dados.forEach((acao) => {
-          initialQuantidades[acao.ticker] = '';
-        });
-        setQuantidades(initialQuantidades);
+        console.log("Dados retornados pela API:", dados);
+  
+        const acoesFormatadas = dados.map((acao) => ({
+          ticker: acao.T,
+          price: acao.c,
+        }));
+  
+        setAcoes(acoesFormatadas);
       } catch (error) {
-        console.error('Erro ao buscar dados das ações:', error);
+        console.error("Erro ao buscar dados das ações:", error.message);
+        Alert.alert("Erro", "Não foi possível carregar a lista de ações.");
       }
     };
-
+  
     fetchAcoes();
   }, []);
+  
+  
 
   const handleChangeQuantidade = (ticker, value) => {
     setQuantidades((prevState) => ({
@@ -38,19 +43,25 @@ const AcoesTela = () => {
   const handleComprar = async (ticker, price) => {
     const quantidade = parseInt(quantidades[ticker], 10);
     if (!quantidade || quantidade <= 0) {
-      alert('Por favor, insira uma quantidade válida.');
+      Alert.alert('Erro', 'Por favor, insira uma quantidade válida.');
+      return;
+    }
+
+    if (!userId) {
+      Alert.alert('Erro', 'Usuário não autenticado. Faça login novamente.');
       return;
     }
 
     try {
       const mensagem = await comprarAcao(userId, ticker, price, quantidade);
-      alert(mensagem);
+      Alert.alert('Sucesso', mensagem);
 
       await carregarSaldo();
       await carregarHistorico();
       await atualizarAcoes();
     } catch (error) {
-      alert('Erro ao realizar compra.');
+      console.error('Erro ao realizar compra:', error);
+      Alert.alert('Erro', 'Não foi possível completar a compra. Tente novamente mais tarde.');
     }
 
     setQuantidades((prevState) => ({
@@ -59,20 +70,28 @@ const AcoesTela = () => {
     }));
   };
 
-  const renderItem = ({ item }) => (
-    <View style={styles.card}>
-      <Text style={styles.nome}>{item.ticker}</Text>
-      <Text style={styles.cotacao}>Preço Atual: R$ {item.price.toFixed(2)}</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Quantidade"
-        keyboardType="numeric"
-        value={quantidades[item.ticker] || ''}
-        onChangeText={(value) => handleChangeQuantidade(item.ticker, value)}
-      />
-      <Button title="Comprar" onPress={() => handleComprar(item.ticker, item.price)} />
-    </View>
-  );
+  const renderItem = ({ item }) => {
+    console.log("Renderizando item:", item);
+  
+    return (
+      <View style={styles.card}>
+        <Text style={styles.nome}>{item?.ticker || "Ticker indisponível"}</Text>
+        <Text style={styles.cotacao}>
+          Preço Atual: {item?.price !== undefined ? `R$ ${item.price.toFixed(2)}` : "N/A"}
+        </Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Quantidade"
+          keyboardType="numeric"
+          value={quantidades[item?.ticker] || ""}
+          onChangeText={(value) => handleChangeQuantidade(item?.ticker, value)}
+        />
+        <Button title="Comprar" onPress={() => handleComprar(item?.ticker, item?.price)} />
+      </View>
+    );
+  };
+  
+  
 
   return (
     <View style={styles.container}>
@@ -80,7 +99,7 @@ const AcoesTela = () => {
       <FlatList
         data={acoes}
         renderItem={renderItem}
-        keyExtractor={(item) => item.ticker}
+        keyExtractor={(item) => item.ticker} 
         contentContainerStyle={styles.lista}
       />
     </View>

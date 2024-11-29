@@ -22,22 +22,27 @@ const DashboardTela = ({ navigation }) => {
       const dadosRentabilidade = await obterRentabilidade(userId);
       setRentabilidade(dadosRentabilidade);
     } catch (error) {
-      alert('Erro ao carregar rentabilidade.');
+      Alert.alert('Erro', 'Não foi possível carregar a rentabilidade.');
     }
   };
 
   const handleCalcularRentabilidade = async () => {
     setLoading(true);
     try {
+      console.log('Sincronizando preços e calculando rentabilidade...');
       const mensagem = await sincronizarPrecos(userId);
-      alert(mensagem);
+      console.log('Resposta ao sincronizar preços:', mensagem);
+      Alert.alert('Sucesso', mensagem);
       await fetchRentabilidade();
+      await carregarSaldo();
     } catch (error) {
-      alert('Erro ao calcular rentabilidade.');
+      console.error('Erro ao calcular rentabilidade:', error.message);
+      Alert.alert('Erro', 'Erro ao calcular a rentabilidade.');
     } finally {
       setLoading(false);
     }
   };
+  
 
   const handleLogout = () => {
     Alert.alert(
@@ -111,7 +116,7 @@ const DashboardTela = ({ navigation }) => {
     <View style={styles.container}>
       <Text style={styles.title}>Dashboard</Text>
       <View style={styles.infoContainer}>
-        <Text style={styles.infoText}>Saldo Atual: R$ {saldo.toFixed(2)}</Text>
+        <Text style={styles.infoText}>Saldo Atual: R$ {saldo ? saldo.toFixed(2) : 'Carregando...'}</Text>
         <Text style={styles.infoText}>Total de Ações: {totalAcoes}</Text>
       </View>
 

@@ -4,12 +4,34 @@ const cors = require('cors');
 const cron = require('node-cron');
 const axios = require('axios');
 const bodyParser = require('body-parser');
+const jwt = require('jsonwebtoken');
 const db = require('./database');
 const app = express();
 const PORT = 1234;
+const API_KEY = '4CGp42KiBMk2ZIY6XNjNCtLMqsQwk5nP';
+
+const SECRET_KEY = 'segredoShiu';
 
 app.use(cors());
 app.use(bodyParser.json());
+
+function verifyToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ message: 'Acesso negado. Token não fornecido.' });
+  }
+
+  jwt.verify(token, SECRET_KEY, (err, user) => {
+    if (err) {
+      return res.status(403).json({ message: 'Token inválido.' });
+    }
+
+    req.user = user;
+    next();
+  });
+}
 
 app.post('/register', (req, res) => {
   const { nome, email, senha } = req.body;
@@ -26,7 +48,7 @@ app.post('/register', (req, res) => {
       return res.status(400).json({ message: 'Erro ao registrar usuário' });
     }
 
-    const userId = this.lastID; 
+    const userId = this.lastID;
 
     db.run(sqlInsertBalance, [userId, 0], (err) => {
       if (err) {
@@ -53,15 +75,18 @@ app.post('/login', (req, res) => {
       return res.status(401).json({ sucesso: false, mensagem: 'Senha incorreta' });
     }
 
+    const token = jwt.sign({ id: user.id, email: user.email }, SECRET_KEY, { expiresIn: '1h' });
+
     res.status(200).json({
       sucesso: true,
+      token,
       userId: user.id,
       nome: user.nome,
     });
   });
 });
 
-app.get('/saldo/:id', (req, res) => {
+app.get('/saldo/:id', verifyToken, (req, res) => {
   const userId = req.params.id;
   const sql = `SELECT saldo FROM balances WHERE user_id = ?`;
 
@@ -78,7 +103,24 @@ app.get('/saldo/:id', (req, res) => {
   });
 });
 
-app.post('/deposito', (req, res) => {
+app.get('/saldo/:id', verifyToken, (req, res) => {
+  const userId = req.params.id;
+  const sql = `SELECT saldo FROM balances WHERE user_id = ?`;
+
+  db.get(sql, [userId], (err, row) => {
+    if (err) {
+      return res.status(500).json({ message: 'Erro ao consultar saldo' });
+    }
+
+    if (!row) {
+      return res.status(404).json({ message: 'Saldo não encontrado' });
+    }
+
+    res.status(200).json({ saldo: row.saldo });
+  });
+});
+
+app.post('/deposito', verifyToken, (req, res) => {
   const { userId, valor } = req.body;
 
   if (valor <= 0) {
@@ -96,7 +138,7 @@ app.post('/deposito', (req, res) => {
   });
 });
 
-app.post('/retirada', (req, res) => {
+app.post('/retirada', verifyToken, (req, res) => {
   const { userId, valor } = req.body;
 
   if (valor <= 0) {
@@ -124,7 +166,7 @@ app.post('/retirada', (req, res) => {
   });
 });
 
-app.post('/comprar', (req, res) => {
+app.post('/comprar', verifyToken, (req, res) => {
   const { userId, ticker, price, quantidade } = req.body;
 
   if (!ticker || !price || !quantidade || quantidade <= 0) {
@@ -189,7 +231,7 @@ app.listen(PORT, () => {
   console.log(`Servidor rodando na porta ${PORT}`);
 });
 
-app.post('/vender', (req, res) => {
+app.post('/vender', verifyToken, (req, res) => {
   const { userId, ticker, quantidade } = req.body;
 
   if (!ticker || quantidade <= 0) {
@@ -232,7 +274,7 @@ app.post('/vender', (req, res) => {
   });
 });
 
-app.post('/nota', (req, res) => {
+app.post('/nota', verifyToken, (req, res) => {
   const { userId, ticker, note } = req.body;
 
   if (!userId || !ticker || !note) {
@@ -251,7 +293,7 @@ app.post('/nota', (req, res) => {
   });
 });
 
-app.put('/nota', (req, res) => {
+app.put('/nota', verifyToken, (req, res) => {
   const { userId, ticker, note } = req.body;
 
   if (!userId || !ticker || !note) {
@@ -276,7 +318,7 @@ app.put('/nota', (req, res) => {
   });
 });
 
-app.get('/notas/:userId', (req, res) => {
+app.get('/notas/:userId', verifyToken, (req, res) => {
   const userId = req.params.userId;
 
   const sql = `
@@ -292,7 +334,7 @@ app.get('/notas/:userId', (req, res) => {
   });
 });
 
-app.get('/historico/:userId', (req, res) => {
+app.get('/historico/:userId', verifyToken, (req, res) => {
   const userId = req.params.userId;
 
   const sql = `
@@ -317,7 +359,7 @@ app.get('/historico/:userId', (req, res) => {
   });
 });
 
-app.post('/registrar-transacao', (req, res) => {
+app.post('/registrar-transacao', verifyToken, (req, res) => {
   const { userId, tipo, ticker, quantidade, valor } = req.body;
 
   if (!userId || !tipo || !valor) {
@@ -343,7 +385,7 @@ app.post('/registrar-transacao', (req, res) => {
   });
 });
 
-app.get('/dividendos/:userId', (req, res) => {
+app.get('/dividendos/:userId', verifyToken, (req, res) => {
   const userId = req.params.userId;
 
   const sql = `
@@ -363,7 +405,7 @@ app.get('/dividendos/:userId', (req, res) => {
   });
 });
 
-app.post('/calcular-dividendos', (req, res) => {
+app.post('/calcular-dividendos', verifyToken, (req, res) => {
   const { userId } = req.body;
 
   if (!userId) {
@@ -432,7 +474,7 @@ app.post('/calcular-dividendos', (req, res) => {
   });
 });
 
-app.get('/rentabilidade/:userId', (req, res) => {
+app.get('/rentabilidade/:userId', verifyToken, (req, res) => {
   const userId = req.params.userId;
 
   const sql = `
@@ -455,7 +497,7 @@ app.get('/rentabilidade/:userId', (req, res) => {
   });
 });
 
-app.post('/atualizar-rentabilidade', (req, res) => {
+app.post('/atualizar-rentabilidade', verifyToken, (req, res) => {
   const { userId, ticker, valorAtual } = req.body;
 
   if (!userId || !ticker || !valorAtual) {
@@ -498,9 +540,8 @@ app.post('/sincronizar-precos', async (req, res) => {
       const precos = await Promise.all(
         tickers.map(async ({ ticker, price: valorInicial }) => {
           try {
-            const response = await axios.get(`https://api.polygon.io/v2/aggs/ticker/${ticker}/prev`, {
-              params: { apiKey: 'liop4mxpOpw3E8EzZXW_tR7WfdG2gWn7' },
-            });
+            const response = await axios.get(`https://api.polygon.io/v2/aggs/ticker/${ticker}/prev?apiKey=${API_KEY}`
+            );
             const valorAtual = response.data.results[0]?.c || 0;
 
             return {

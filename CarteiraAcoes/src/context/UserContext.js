@@ -12,23 +12,39 @@ export const UserProvider = ({ children }) => {
 
   const API_URL = 'http://192.168.0.178:1234';
 
-  const carregarSaldo = async () => {
-    try {
-      const response = await axios.get(`${API_URL}/saldo/${userId}`);
-      setSaldo(response.data.saldo);
-    } catch (error) {
-      console.error('Erro ao carregar saldo:', error);
+  const carregarToken = async () => {
+    const token = await AsyncStorage.getItem('token');
+    if (token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     }
   };
 
-  const carregarAcoes = async () => {
+  useEffect(() => {
+    carregarToken();
+  }, []);
+
+  const carregarSaldo = async () => {
     try {
-      const response = await axios.get(`${API_URL}/acoes/${userId}`);
-      setAcoes(response.data);
+      console.log('Carregando saldo do usuário...');
+      const response = await axios.get(`${API_URL}/saldo/${userId}`);
+      console.log('Saldo recebido:', response.data.saldo);
+      setSaldo(response.data.saldo);
     } catch (error) {
-      console.error('Erro ao carregar ações:', error);
+      console.error('Erro ao carregar saldo:', error.message);
     }
   };
+  
+  const carregarAcoes = async () => {
+    try {
+      console.log('Carregando ações do usuário...');
+      const response = await axios.get(`${API_URL}/acoes/${userId}`);
+      console.log('Ações recebidas:', response.data);
+      setAcoes(response.data);
+    } catch (error) {
+      console.error('Erro ao carregar ações:', error.message);
+    }
+  };
+  
 
   const carregarHistorico = async () => {
     try {

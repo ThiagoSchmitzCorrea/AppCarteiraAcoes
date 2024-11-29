@@ -23,10 +23,14 @@ export const realizarLogin = async (email, senha) => {
     const resposta = await axios.post(`${API_URL}/login`, { email, senha });
 
     if (resposta.data.sucesso) {
-      const { userId, nome } = resposta.data;
+      const { token, userId, nome } = resposta.data;
 
-      await AsyncStorage.setItem('userId', String(userId));
-      await AsyncStorage.setItem('userName', nome);
+      if (!token) {
+        throw new Error('Token não retornado pela API.');
+      }
+
+      await AsyncStorage.setItem('token', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
       return { sucesso: true, userId, nome };
     } else {
@@ -34,9 +38,28 @@ export const realizarLogin = async (email, senha) => {
     }
   } catch (error) {
     console.error('Erro ao fazer login:', error.message);
-    return { sucesso: false, mensagem: 'Erro ao fazer login.' };
+    return { sucesso: false, mensagem: 'Erro ao fazer login. Verifique suas credenciais ou tente novamente.' };
   }
 };
+
+
+axios.interceptors.request.use(
+  async (config) => {
+    if (config.url.includes('polygon.io')) {
+      return config; 
+    }
+
+    const token = await AsyncStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+
 
 export const obterSaldo = async (userId) => {
   try {
